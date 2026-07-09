@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using UnityEngine;
 
 public static class SaveSystem
@@ -6,7 +6,7 @@ public static class SaveSystem
     private static string FilePath => Path.Combine(Application.persistentDataPath, "savedata.json");
 
     /// <summary>
-    /// 是否处于"继续游戏"模式（MainMenu 设置，WaveManager.Start 读取后立即消费）
+    /// 是否处于"继续游戏"模式
     /// </summary>
     public static bool IsContinueMode { get; set; }
 

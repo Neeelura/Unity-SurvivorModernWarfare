@@ -2,13 +2,26 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// AB包管理器
+/// </summary>
 public class ABManager : MonoBehaviour
 {
-    public static ABManager Instance { get; private set; }
+    private static ABManager _instance;
 
-    private void Awake()
+    public static ABManager GetInstance()
     {
-        Instance = this;
+        if( _instance == null )
+        {
+            GameObject obj = new GameObject();
+            //设置对象的名字为脚本名
+            obj.name = typeof(ABManager).ToString();
+            //让这个单例模式对象 过场景 不移除
+            //因为 单例模式对象 往往 是存在整个程序生命周期中的
+            DontDestroyOnLoad(obj);
+            _instance = obj.AddComponent<ABManager>();
+        }
+        return _instance;
     }
 
     // 主包
@@ -78,7 +91,7 @@ public class ABManager : MonoBehaviour
             ABDic.Add(ABName, ab);
         }
     }
-    
+
 
     /// <summary>
     /// 同步加载资源
