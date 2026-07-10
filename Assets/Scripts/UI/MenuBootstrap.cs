@@ -9,6 +9,6 @@ public class MenuBootstrap : MonoBehaviour
 {
     private void Start()
     {
-        UIManager.Instance.ShowPanel<MainMenuPanel>();
+        //UIManager.Instance.ShowPanel<MainMenuPanel>();
     }
 }
