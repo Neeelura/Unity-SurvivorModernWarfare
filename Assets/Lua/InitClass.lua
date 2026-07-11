@@ -12,6 +12,9 @@ Resources = CS.UnityEngine.Resources
 Transform = CS.UnityEngine.Transform
 RectTransform = CS.UnityEngine.RectTransform
 TextAsset = CS.UnityEngine.TextAsset
+SceneManager = CS.UnityEngine.SceneManagement.SceneManager
+Application = CS.UnityEngine.Application
+
 
 SpriteAtlas = CS.UnityEngine.U2D.SpriteAtlas
 
@@ -29,3 +32,4 @@ ScrollRect = UI.ScrollRect
 -- 自定义脚本相关
 UIManager = CS.LuaUIManager.Instance
 ABManager = CS.ABManager:GetInstance()
+SaveSystem = CS.SaveSystem
