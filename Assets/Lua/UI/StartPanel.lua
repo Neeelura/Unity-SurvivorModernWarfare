@@ -11,24 +11,12 @@ function StartPanel:OnShow(panel)
     self.btnQuit = panel:FindButton("btnQuit")
 
     panel:AddButtonListener(self.btnStart, function ()
-        UIManager:ShowPanel("HUDPanel", HUDPanel)
-        SceneManager.LoadScene("GameScene")
-        UIManager:ClosePanel("StartPanel")
+        print("点击了开始按钮")
     end)
-
     panel:AddButtonListener(self.btnContinue, function ()
-        local data = SaveSystem.Load()
-        if data.CanContinue then
-            return
-        end
-
-        SaveSystem.IsContinueMode = true
-        UIManager:ShowPanel("HUDPanel", HUDPanel)
-        SceneManager.LoadScene("GameScene")
-        UIManager:ClosePanel("StartPanel")
+        print("点击了继续按钮")
     end)
-    
     panel:AddButtonListener(self.btnQuit, function ()
-        Application.Quit()
+        print("点击了退出按钮")
     end)
 end
