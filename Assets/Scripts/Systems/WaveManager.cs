@@ -185,10 +185,13 @@ public class WaveManager : MonoBehaviour
     /// 通知 WaveManager：一个敌人生成完毕
     /// 由 EnemySpawner 在每次生成成功后调用
     /// </summary>
-    public void OnEnemySpawned()
+    public void OnEnemySpawnAttemptCompleted(bool spawned)
     {
         EnemiesSpawned++;
-        EnemiesAlive++;
+        if (spawned)
+        {
+            EnemiesAlive++;
+        }
     }
 
     /// <summary>

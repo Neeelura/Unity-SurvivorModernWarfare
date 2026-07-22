@@ -75,24 +75,15 @@ public class EnemySpawner : MonoBehaviour
     {
         for (int i = 0; i < totalCount; i++)
         {
-            // 选择敌人类型
-            EnemyData selectedEnemy = SelectEnemyType(wave);
-            if (selectedEnemy == null)
-            {
-                Debug.LogWarning($"[EnemySpawner] 波次 {wave} 无法选择敌人类型，跳过");
-                continue;
-            }
+            EnemyData data = SelectEnemyType(wave);
+            bool spawned = false;
 
-            // 获取生成位置
-            Vector3 spawnPos = GetSpawnPosition();
+            if (data != null && TryGetSpawnPosition(out Vector3 position))
+                spawned = SpawnEnemy(data, position, wave);
+            else
+                Debug.LogError($"[EnemySpawner] 波次 {wave} 第 {i + 1} 个敌人生成条件无效");
 
-            // 从对象池生成敌人
-            SpawnEnemy(selectedEnemy, spawnPos, wave);
-
-            // 通知 WaveManager
-            WaveManager.Instance?.OnEnemySpawned();
-
-            // 间隔等待
+            WaveManager.Instance?.OnEnemySpawnAttemptCompleted(spawned);
             yield return new WaitForSeconds(spawnInterval);
         }
         Debug.Log($"[EnemySpawner] 波次 {wave} 敌人生成完毕，共 {totalCount} 个");
@@ -177,27 +168,47 @@ public class EnemySpawner : MonoBehaviour
     /// <summary>
     /// 从对象池生成一个敌人并初始化
     /// </summary>
-    private void SpawnEnemy(EnemyData data, Vector3 position, int wave)
+    private bool SpawnEnemy(EnemyData data, Vector3 position, int wave)
     {
-        if (data.prefab == null)
-        {
-            Debug.LogError($"[EnemySpawner] {data.enemyName} 的 prefab 未配置！");
-            return;
-        }
+        if (data == null || data.prefab == null)
+            return false;
+
+        GameObject obj = PoolManager.Instance.Spawn(
+            data.prefab, position, Quaternion.identity);
+
+        EnemyController enemy = obj != null ? obj.GetComponent<EnemyController>() : null;
 
         // 从对象池取出敌人实例
-        GameObject enemyObj = PoolManager.Instance.Spawn(data.prefab, position, Quaternion.identity);
-        if (enemyObj == null)
+        if (enemy == null)
         {
-            Debug.LogError($"[EnemySpawner] PoolManager 生成 {data.enemyName} 失败！");
-            return;
+            if (obj != null) PoolManager.Instance.Despawn(obj);
+            return false;
         }
 
         // 初始化敌人属性（根据类型和波次配置）
-        EnemyController enemy = enemyObj.GetComponent<EnemyController>();
-        if (enemy != null)
+        enemy.Initialize(data, wave);
+        return enemy.agent == null || enemy.agent.isOnNavMesh;
+    }
+
+    private bool TryGetSpawnPosition(out Vector3 position)
+    {
+        if (player != null)
         {
-            enemy.Initialize(data, wave);
+            for (int i = 0; i < maxSpawnAttempts; i++)
+            {
+                Vector2 circle = Random.insideUnitCircle.normalized * spawnRadius;
+                Vector3 candidate = player.position + new Vector3(circle.x, 0f, circle.y);
+
+                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit,
+                        navMeshSampleDist, NavMesh.AllAreas))
+                {
+                    position = hit.position;
+                    return true;
+                }
+            }
         }
+
+        position = default;
+        return false;
     }
 }
