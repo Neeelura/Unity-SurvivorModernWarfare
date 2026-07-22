@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -33,16 +33,15 @@ public class EnemySpawner : MonoBehaviour
     private void Awake()
     {
         // 加载敌人配置
-        enemyTypes = new List<EnemyData>();
-        EnemyData[] loaded = Resources.LoadAll<EnemyData>("Data/Enemies");
-        enemyTypes.AddRange(loaded);
+        enemyTypes = new List<EnemyData>(
+        Resources.LoadAll<EnemyData>("Data/Enemies"));
+
+        EventCenter.AddListener<int>("WaveStart", OnWaveStart);
     }
 
     private void Start()
     {
         player = GameObject.FindGameObjectWithTag("Player")?.transform;
-
-        EventCenter.AddListener<int>("WaveStart", OnWaveStart);
     }
 
     private void OnDestroy()
