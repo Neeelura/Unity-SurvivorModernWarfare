@@ -25,14 +25,12 @@ public class PlayerStats
     private float critRate;             // 暴击率
     private float critMultiplier;       // 暴击伤害倍率
 
-    private int level = 1;              // 当前等级
-
     // 计算后的最终属性
     // 每次装备/卸下武器或升级时，调用 Recalculate() 重新计算
 
     // 基础攻击加成：每升1级 +10%
     // 公式：(level - 1) × 0.1
-    public float AttackBonus => (level - 1) * 0.1f;
+    public float AttackBonus => (PlayerLevel.Instance.level - 1) * 0.1f;
 
     // 最终护甲值
     public int TotalArmor { get; private set; }
@@ -70,7 +68,6 @@ public class PlayerStats
     /// </summary>
     private void OnLevelUp(int newLevel)
     {
-        level = newLevel;
         Recalculate();
     }
 

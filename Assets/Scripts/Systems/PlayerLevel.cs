@@ -1,4 +1,6 @@
-﻿/// <summary>
+﻿using UnityEngine;
+
+/// <summary>
 /// 玩家等级与经验系统
 /// 经验曲线公式：
 ///   升级所需 EXP = 50 + (当前等级 × 10)
@@ -65,5 +67,28 @@ public class PlayerLevel
                 UIManager.Instance.ShowPanel<WeaponSelectPanel>();
             }
         }
+    }
+
+    /// <summary>
+    /// 重置经验和等级
+    /// </summary>
+    public void ResetProgress()
+    {
+        RestoreProgress(1, 0);
+    }
+
+    /// <summary>
+    /// 复原经验和等级
+    /// </summary>
+    /// <param name="savedLevel"></param>
+    /// <param name="savedExp"></param>
+    public void RestoreProgress(int savedLevel, int savedExp)
+    {
+        level = Mathf.Max(1, savedLevel);
+        expToNextLevel = CalculateExpRequired(level);
+        currentExp = Mathf.Clamp(savedExp, 0, expToNextLevel - 1);
+
+        EventCenter.Broadcast<int>("PlayerLevelUp", level);
+        EventCenter.Broadcast<int, int>("PlayerExpChanged", currentExp, expToNextLevel);
     }
 }

@@ -76,9 +76,14 @@ public class WaveManager : MonoBehaviour
     {
         if (IsWaveActive) return;
 
+        PlayerLevel.Instance.ResetProgress();
+        PlayerStats.Instance.Recalculate();
+
         IsGameOver = false;
         CurrentWave = 0;
         TotalKills = 0;
+
+        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
         StartCoroutine(WaveLoop(1));
     }
 
@@ -94,9 +99,7 @@ public class WaveManager : MonoBehaviour
         if (!data.CanContinue) return;
 
         // 恢复玩家等级与经验
-        PlayerLevel.Instance.level = data.playerLevel;
-        PlayerLevel.Instance.currentExp = data.playerExp;
-        PlayerLevel.Instance.expToNextLevel = PlayerLevel.Instance.CalculateExpRequired(data.playerLevel);
+        PlayerLevel.Instance.RestoreProgress(data.playerLevel, data.playerExp);
 
         // 恢复武器槽位
         if (WeaponManager.Instance != null)
