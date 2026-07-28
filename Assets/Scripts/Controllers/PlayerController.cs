@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// 玩家控制器，处理玩家移动、攻击、受击等核心逻辑
@@ -27,7 +27,6 @@ public class PlayerController : MonoBehaviour, IDamageable
     [HideInInspector] public PlayerAnimController animController;   // 动画控制器引用
 
     // 伤害判定缓存
-    // 预分配数组，避免每帧 new 产生 GC
     private Collider[] hitResults = new Collider[10];
 
     // FSM 状态机
@@ -65,7 +64,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     }
 
     /// <summary>
-    /// 处理玩家移动（WASD 输入）
+    /// 处理玩家移动
     /// </summary>
     /// <param name="h">水平输入（A=-1, D=1）</param>
     /// <param name="v">垂直输入（S=-1, W=1）</param>
@@ -74,16 +73,11 @@ public class PlayerController : MonoBehaviour, IDamageable
         // 计算世界坐标系下的移动方向
         Vector3 worldMoveDir = new Vector3(h, 0, v);
 
-        // 使用 CharacterController 进行移动
-        // normalized: 归一化，防止对角线移动速度过快
-        // Physics.gravity: 添加重力，防止角色悬浮
-        // Time.deltaTime: 每帧时间差，保证移动速度与帧率无关
         controller.Move((worldMoveDir.normalized * PlayerStats.Instance.TotalSpeed + Physics.gravity) * Time.deltaTime);
     }
 
     /// <summary>
-    /// 鼠标瞄准，让角色朝向鼠标位置（平滑旋转）
-    /// 使用 Quaternion.Slerp 实现渐进式转向，避免瞬间转向显得突兀
+    /// 鼠标瞄准
     /// </summary>
     public void DoAim()
     {
@@ -103,7 +97,6 @@ public class PlayerController : MonoBehaviour, IDamageable
 
             // 计算目标旋转（朝向交点方向）
             Quaternion targetRotation = Quaternion.LookRotation(hitPoint - transform.position);
-            // 使用 Slerp 进行平滑旋转
             // turnSpeed * Time.deltaTime: 每帧旋转的角度比例
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
         }
@@ -113,14 +106,12 @@ public class PlayerController : MonoBehaviour, IDamageable
     /// 执行攻击判定，对攻击范围内所有敌人造成伤害
     /// 伤害公式：武器基础伤害 × (1+攻击加成) × (1+伤害加成) × 暴击倍率 × 随机波动
     /// </summary>
-    /// <param name="weapon">武器数据</param>
-    public void DoAttack(WeaponData weapon)
+    public void DoAttack()
     {
-        // 使用 NonAlloc 版本避免 GC
         // 在攻击点周围球体范围内检测敌人
         int hitCount = Physics.OverlapSphereNonAlloc(
             attackPoint.position,      // 检测中心
-            weapon.attackRange,        // 检测半径
+            PlayerStats.Instance.CalculateAttackRange(dagger.attackRange),        // 检测半径
             hitResults,                // 结果缓存数组
             enemyLayers                // 只检测敌人层
         );
@@ -134,7 +125,7 @@ public class PlayerController : MonoBehaviour, IDamageable
                 int finalDamage;
                 bool isCritical = false;
 
-                finalDamage = PlayerStats.Instance.CalculateDamage(weapon.baseDamage, out isCritical);
+                finalDamage = PlayerStats.Instance.CalculateDamage(dagger.baseDamage, out isCritical);
 
                 Vector3 hitPos = hitResults[i].transform.position;
                 target.TakeDamage(finalDamage, hitPos);
@@ -144,15 +135,13 @@ public class PlayerController : MonoBehaviour, IDamageable
     }
 
     /// <summary>
-    /// 玩家受到伤害，应用护甲减伤公式
-    /// 公式：实际伤害 = 原始伤害 × (100 / (100 + 护甲))
+    /// 玩家受伤
     /// </summary>
     /// <param name="damage">原始伤害值</param>
     /// <param name="hitPoint">受击点位置</param>
     public void TakeDamage(int damage, Vector3 hitPoint)
     {
         // 应用护甲减伤公式
-        // Mathf.RoundToInt：四舍五入取整，保证结果为整数
         int actualDamage = Mathf.RoundToInt(damage * (100f / (100f + PlayerStats.Instance.TotalArmor)));
 
         // 扣除生命值
@@ -176,20 +165,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         // 广播死亡事件
         EventCenter.Broadcast("PlayerDied");
 
-        // 通知波次系统和 UI
-        UIManager.Instance.ShowPanel<ResultPanel>();
+        // 通知波次系统
         WaveManager.Instance?.StopGame();
-    }
-
-    /// <summary>
-    /// 在 Scene 视图中绘制攻击范围球体，方便调参
-    /// </summary>
-    private void OnDrawGizmosSelected()
-    {
-        if (attackPoint != null && dagger != null)
-        {
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(attackPoint.position, dagger.attackRange);
-        }
     }
 }

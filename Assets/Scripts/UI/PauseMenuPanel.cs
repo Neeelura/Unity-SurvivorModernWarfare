@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -32,7 +32,7 @@ public class PauseMenuPanel : BasePanel
         btnMainMenu.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
-            SaveSystem.SaveRuntimeState();
+            SaveSystem.SaveRuntimeState(WaveManager.Instance.CurrentWave);
             UIManager.Instance.HidePanel<PlayerHUDPanel>();
             UIManager.Instance.HidePanel<PauseMenuPanel>();
             SceneManager.LoadScene("BeginScene");

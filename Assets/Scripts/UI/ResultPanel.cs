@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -57,13 +57,11 @@ public class ResultPanel : BasePanel
         txtLevel.text = $"最高等级: {level}";
 
         SaveData save = SaveSystem.Load();
+        save.bestWave = Mathf.Max(save.bestWave, waves);
+        save.bestKills = Mathf.Max(save.bestKills, kills);
+        SaveSystem.Save(save);
 
         txtBestWaves.text = $"最佳波次: {save.bestWave}";
         txtBestKills.text = $"最佳击杀: {save.bestKills}";
-
-        if (waves > save.bestWave) save.bestWave = waves;
-        if (kills > save.bestKills) save.bestKills = kills;
-
-        SaveSystem.Save(save);
     }
 }

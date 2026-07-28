@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -35,16 +35,19 @@ public class WeaponSelectPanel : BasePanel
         Time.timeScale = 0f;
 
         List<WeaponCardData> options = GenerateOptions();
-
-        for (int i = 0; i < 3; i++)
+        if (options.Count == 0)
         {
-            if (i < options.Count)
-                cards[i].Setup(options[i], (WeaponCardData data) =>
-                {
-                    ApplySelection(data);
-                });
-            else
-                cards[i].gameObject.SetActive(false);
+            UIManager.Instance.HidePanel<WeaponSelectPanel>();
+            return;
+        }
+
+        for (int i = 0; i < cards.Length; i++)
+        {
+            bool visible = i < options.Count;
+            cards[i].gameObject.SetActive(visible);
+
+            if (visible)
+                cards[i].Setup(options[i], ApplySelection);
         }
     }
 
@@ -59,14 +62,11 @@ public class WeaponSelectPanel : BasePanel
     private List<WeaponCardData> GenerateOptions()
     {
         List<WeaponCardData> options = new List<WeaponCardData>();
-        WeaponManager wm = WeaponManager.Instance;
-        if (wm == null) return options;
-
-        bool hasEmptySlots = wm.HasEmptySlot();
+        bool hasEmptySlots = WeaponManager.Instance().HasEmptySlot();
 
         // 收集可升级的武器
         List<WeaponSlot> upgradable = new List<WeaponSlot>();
-        foreach (WeaponSlot slot in wm.GetEquippedSlots())
+        foreach (WeaponSlot slot in WeaponManager.Instance().GetEquippedSlots())
         {
             if (slot.CanUpgrade)
                 upgradable.Add(slot);
@@ -76,7 +76,7 @@ public class WeaponSelectPanel : BasePanel
         List<WeaponData> unequipped = new List<WeaponData>();
         foreach (WeaponData weapon in allWeapons)
         {
-            if (weapon != null && !wm.IsWeaponEquipped(weapon))
+            if (weapon != null && !WeaponManager.Instance().IsWeaponEquipped(weapon))
                 unequipped.Add(weapon);
         }
 
@@ -129,14 +129,11 @@ public class WeaponSelectPanel : BasePanel
 
     private void ApplySelection(WeaponCardData data)
     {
-        WeaponManager wm = WeaponManager.Instance;
-        if (wm == null) return;
-
         bool success;
         if (data.isUpgrade)
         {
             int slotIndex = -1;
-            var equipped = wm.GetEquippedSlots();
+            var equipped = WeaponManager.Instance().GetEquippedSlots();
             for (int i = 0; i < equipped.Count; i++)
             {
                 if (equipped[i].weaponData.weaponName == data.weaponData.weaponName)
@@ -145,11 +142,11 @@ public class WeaponSelectPanel : BasePanel
                     break;
                 }
             }
-            success = wm.UpgradeWeapon(slotIndex);
+            success = WeaponManager.Instance().UpgradeWeapon(slotIndex);
         }
         else
         {
-            success = wm.AddWeapon(data.weaponData);
+            success = WeaponManager.Instance().AddWeapon(data.weaponData);
         }
 
         if (success)

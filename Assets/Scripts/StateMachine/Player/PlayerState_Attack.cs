@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// 玩家攻击状态
@@ -65,7 +65,7 @@ public class PlayerState_Attack : PlayerState_Base
     /// </summary>
     public void OnAttackHit()
     {
-        player.DoAttack(player.dagger);
+        player.DoAttack();
     }
 
     /// <summary>

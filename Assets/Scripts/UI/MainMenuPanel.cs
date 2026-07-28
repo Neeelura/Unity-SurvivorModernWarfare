@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -16,7 +16,7 @@ public class MainMenuPanel : BasePanel
     {
         btnStart.onClick.AddListener(() =>
         {
-            UIManager.Instance.ShowPanel<PlayerHUDPanel>();
+            SaveSystem.IsContinueMode = false;
             SceneManager.LoadScene("GameScene");
             UIManager.Instance.HidePanel<MainMenuPanel>();
         });

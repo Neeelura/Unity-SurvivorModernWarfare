@@ -70,7 +70,7 @@ public class PoolManager
         }
         else
         {
-            obj = Object.Instantiate(prefab);
+            obj = Object.Instantiate(prefab, position, rotation);
             obj.name = prefab.name;
         }
 

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using UnityEngine;
 
 public static class SaveSystem
@@ -42,13 +42,14 @@ public static class SaveSystem
     /// 保存运行时游戏状态（每波结束调用）
     /// 合并已有最佳记录后写入
     /// </summary>
-    public static void SaveRuntimeState()
+    public static void SaveRuntimeState(int resumeWave)
     {
         SaveData data = Load();
+        data.resumeWave = resumeWave;
 
         if (WaveManager.Instance != null)
         {
-            data.currentWave = WaveManager.Instance.CurrentWave;
+            data.resumeWave = WaveManager.Instance.CurrentWave;
             data.totalKills = WaveManager.Instance.TotalKills;
         }
 
@@ -56,18 +57,15 @@ public static class SaveSystem
         data.playerExp = PlayerLevel.Instance.currentExp;
 
         data.weaponSlots.Clear();
-        if (WeaponManager.Instance != null)
+        foreach (WeaponSlot slot in WeaponManager.Instance().slots)
         {
-            foreach (WeaponSlot slot in WeaponManager.Instance.slots)
+            if (slot != null && slot.weaponData != null)
             {
-                if (slot != null && slot.weaponData != null)
+                data.weaponSlots.Add(new WeaponSlotData
                 {
-                    data.weaponSlots.Add(new WeaponSlotData
-                    {
-                        weaponName = slot.weaponData.weaponName,
-                        level = slot.level,
-                    });
-                }
+                    weaponName = slot.weaponData.weaponName,
+                    level = slot.level,
+                });
             }
         }
 
@@ -80,7 +78,7 @@ public static class SaveSystem
     public static void ClearRuntimeState()
     {
         SaveData data = Load();
-        data.currentWave = 0;
+        data.resumeWave = 0;
         data.totalKills = 0;
         data.playerLevel = 1;
         data.playerExp = 0;

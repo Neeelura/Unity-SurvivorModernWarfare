@@ -4,15 +4,6 @@ using UnityEngine;
 /// <summary>
 /// 波次管理器
 /// 负责波次状态流转、敌人数量计算、波次切换事件广播
-///
-/// 流程：
-///   1. StartGame() → 开始波次 1
-///   2. 生成所有敌人 → 等待玩家击杀
-///   3. 全部击杀 → 广播 WaveEnd → 延迟 N 秒 → 下一波
-///   4. 重复直到 25 波通关 或 玩家死亡
-///
-/// 敌人数量公式
-///   每波敌人总数 = 20 + wave × 15 + wave² × 2
 /// </summary>
 public class WaveManager : MonoBehaviour
 {
@@ -20,8 +11,8 @@ public class WaveManager : MonoBehaviour
 
     [Header("波次配置")]
     public int totalWaves = 25;          // 总波次数
-    public float waveDelay = 5f;         // 波次间准备时间（秒）
-    public float startDelay = 3f;        // 游戏开始到第一波的延迟（秒）
+    public float waveDelay = 5f;         // 波次间准备时间
+    public float startDelay = 3f;        // 游戏开始到第一波的延迟
 
     [Header("敌人数量额外倍率（可选调整难度）")]
     [Range(0.5f, 3f)]
@@ -83,7 +74,6 @@ public class WaveManager : MonoBehaviour
         CurrentWave = 0;
         TotalKills = 0;
 
-        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
         StartCoroutine(WaveLoop(1));
     }
 
@@ -102,10 +92,7 @@ public class WaveManager : MonoBehaviour
         PlayerLevel.Instance.RestoreProgress(data.playerLevel, data.playerExp);
 
         // 恢复武器槽位
-        if (WeaponManager.Instance != null)
-        {
-            WeaponManager.Instance.RestoreSlots(data.weaponSlots);
-        }
+        WeaponManager.Instance().RestoreSlots(data.weaponSlots);
 
         // 重算属性
         PlayerController player = FindObjectOfType<PlayerController>();
@@ -113,17 +100,16 @@ public class WaveManager : MonoBehaviour
         PlayerStats.Instance.Recalculate();
 
         IsGameOver = false;
-        CurrentWave = data.currentWave;
+        CurrentWave = data.resumeWave;
         TotalKills = data.totalKills;
 
-        Debug.Log($"[WaveManager] 继续游戏：从波次 {data.currentWave} 开始，等级 Lv.{data.playerLevel}，武器 {data.weaponSlots.Count} 把");
+        Debug.Log($"[WaveManager] 继续游戏：从波次 {data.resumeWave} 开始，等级 Lv.{data.playerLevel}，武器 {data.weaponSlots.Count} 把");
 
-        StartCoroutine(WaveLoop(data.currentWave));
+        StartCoroutine(WaveLoop(data.resumeWave));
     }
 
     /// <summary>
     /// 波次循环协程
-    /// 循环：等待 → 开始波次 → 等待敌人全部死亡 → 下一波
     /// </summary>
     private IEnumerator WaveLoop(int startWave)
     {
@@ -164,7 +150,7 @@ public class WaveManager : MonoBehaviour
             EventCenter.Broadcast<int>("WaveEnd", wave);
 
             // 每波结束自动存档
-            SaveSystem.SaveRuntimeState();
+            SaveSystem.SaveRuntimeState(wave + 1);
 
             // 最后一波结束后不再等待
             if (wave >= totalWaves)
@@ -182,8 +168,7 @@ public class WaveManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 通知 WaveManager：一个敌人生成完毕
-    /// 由 EnemySpawner 在每次生成成功后调用
+    /// 通知 WaveManager 一个敌人生成完毕
     /// </summary>
     public void OnEnemySpawnAttemptCompleted(bool spawned)
     {
@@ -195,7 +180,7 @@ public class WaveManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 敌人死亡回调（监听 "EnemyDied" 事件）
+    /// 敌人死亡回调
     /// </summary>
     private void OnEnemyDied()
     {
@@ -206,7 +191,6 @@ public class WaveManager : MonoBehaviour
 
     /// <summary>
     /// 停止游戏（玩家死亡）
-    /// Phase 6 中 PlayerController.DoDie() 调用
     /// </summary>
     public void StopGame()
     {
@@ -221,8 +205,6 @@ public class WaveManager : MonoBehaviour
 
     /// <summary>
     /// 计算指定波次的敌人总数
-    /// 公式：20 + wave × 15 + wave² × 2
-    /// 结果乘以 enemyCountMultiplier 并取整
     /// </summary>
     public int GetEnemyCount(int wave)
     {

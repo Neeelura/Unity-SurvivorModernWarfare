@@ -1,9 +1,8 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// UI 中央管理器
-/// Canvas 标记 DontDestroyOnLoad，跨场景存活
+/// UI 管理器
 /// </summary>
 public class UIManager
 {
@@ -21,7 +20,7 @@ public class UIManager
         canvasTrans = canvas.transform;
         Object.DontDestroyOnLoad(canvas);
 
-        // 在 Canvas 下创建伤害飘字管理器
+        // 创建伤害飘字管理器
         GameObject dpObj = new GameObject("DamagePopup");
         dpObj.transform.SetParent(canvasTrans, false);
         dpObj.AddComponent<DamagePopup>();

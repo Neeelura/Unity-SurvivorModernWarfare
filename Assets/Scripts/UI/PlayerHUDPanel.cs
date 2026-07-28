@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
@@ -101,26 +101,23 @@ public class PlayerHUDPanel : BasePanel
 
     public void RefreshWeaponSlots()
     {
-        WeaponManager wm = WeaponManager.Instance;
-
         for (int i = 0; i < 4; i++)
         {
-            bool hasWeapon = wm != null
-                          && i < wm.slots.Count
-                          && wm.slots[i] != null
-                          && wm.slots[i].weaponData != null;
+            bool hasWeapon = i < WeaponManager.Instance().slots.Count
+                          && WeaponManager.Instance().slots[i] != null
+                          && WeaponManager.Instance().slots[i].weaponData != null;
 
             if (weaponIcons[i] != null)
             {
                 weaponIcons[i].enabled = hasWeapon;
                 if (hasWeapon)
-                    weaponIcons[i].sprite = wm.slots[i].weaponData.icon;
+                    weaponIcons[i].sprite = WeaponManager.Instance().slots[i].weaponData.icon;
             }
 
             if (weaponLevelTexts[i] != null)
             {
                 weaponLevelTexts[i].text = hasWeapon
-                    ? $"Lv.{wm.slots[i].level}"
+                    ? $"Lv.{WeaponManager.Instance().slots[i].level}"
                     : "";
             }
         }
@@ -131,7 +128,7 @@ public class PlayerHUDPanel : BasePanel
         txtArmor.text = $"护甲: {PlayerStats.Instance.TotalArmor}";
         txtSpeed.text = $"移速: {PlayerStats.Instance.TotalSpeed:F1}";
         txtDamageBonus.text = $"伤害加成: +{PlayerStats.Instance.TotalDamageBonus * 100f:F0}%";
-        txtAttackRange.text = $"攻击范围: {PlayerStats.Instance.TotalAttackRange:F1}";
+        txtAttackRange.text = $"攻击范围: {PlayerStats.Instance.AttackRangeMulti:F1}";
         txtPickupRange.text = $"拾取范围: {PlayerStats.Instance.TotalPickupRange:F1}";
     }
 

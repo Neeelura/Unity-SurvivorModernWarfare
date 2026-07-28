@@ -51,7 +51,11 @@ public class WeaponSlot
 /// </summary>
 public class WeaponManager : MonoBehaviour
 {
-    public static WeaponManager Instance { get; private set; }
+    private static WeaponManager instance;
+    public static WeaponManager Instance()
+    {
+        return instance;
+    }
 
     // 最多同时装备 4 把远程武器
     public const int MAX_SLOTS = 4;
@@ -74,7 +78,7 @@ public class WeaponManager : MonoBehaviour
 
     private void Awake()
     {
-        Instance = this;
+        instance = this;
     }
 
     private void Start()
@@ -82,7 +86,7 @@ public class WeaponManager : MonoBehaviour
         player = GetComponent<PlayerController>();
 
         // 确保槽位数据已初始化
-        InitializeSlots();
+        Init();
         // 初始化玩家属性
         PlayerStats.Instance.Init(player);
         // 初始化武器加成
@@ -91,13 +95,13 @@ public class WeaponManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        Instance = null;
+        instance = null;
     }
 
     /// <summary>
     /// 初始化槽位数据
     /// </summary>
-    private void InitializeSlots()
+    private void Init()
     {
         for (int i = 0; i < slots.Count; i++)
         {
@@ -143,7 +147,7 @@ public class WeaponManager : MonoBehaviour
         WeaponData weapon = slot.weaponData;
 
         // 自动索敌
-        Transform nearestEnemy = FindNearestEnemy(weapon.attackRange);
+        Transform nearestEnemy = FindNearestEnemy(PlayerStats.Instance.CalculateAttackRange(weapon.attackRange));
         if (nearestEnemy == null) return false;  // 范围内没有敌人，不浪费攻击
 
         // 根据武器特殊效果执行不同的攻击逻辑
@@ -561,7 +565,7 @@ public class WeaponManager : MonoBehaviour
     /// 获取所有已装备武器的总护甲加成
     /// 遍历所有槽位，根据每个武器的当前等级累加护甲值
     /// </summary>
-    public int GetTotalBonusArmor()
+    public int GetWeaponArmor()
     {
         int total = 0;
         for (int i = 0; i < slots.Count; i++)
@@ -575,7 +579,7 @@ public class WeaponManager : MonoBehaviour
     /// <summary>
     /// 获取所有已装备武器的总移速加成（百分比累加）
     /// </summary>
-    public float GetTotalBonusSpeed()
+    public float GetWeaponSpeed()
     {
         float total = 0f;
         for (int i = 0; i < slots.Count; i++)
@@ -589,7 +593,7 @@ public class WeaponManager : MonoBehaviour
     /// <summary>
     /// 获取所有已装备武器的总伤害加成（百分比累加）
     /// </summary>
-    public float GetTotalBonusDamage()
+    public float GetWeaponDamage()
     {
         float total = 0f;
         for (int i = 0; i < slots.Count; i++)
@@ -603,7 +607,7 @@ public class WeaponManager : MonoBehaviour
     /// <summary>
     /// 获取所有已装备武器的总攻击范围加成（百分比累加）
     /// </summary>
-    public float GetTotalBonusAttackRange()
+    public float GetWeaponAttackRange()
     {
         float total = 0f;
         for (int i = 0; i < slots.Count; i++)
@@ -617,7 +621,7 @@ public class WeaponManager : MonoBehaviour
     /// <summary>
     /// 获取所有已装备武器的总拾取范围加成（百分比累加）
     /// </summary>
-    public float GetTotalBonusPickupRange()
+    public float GetWeaponPickupRange()
     {
         float total = 0f;
         for (int i = 0; i < slots.Count; i++)
