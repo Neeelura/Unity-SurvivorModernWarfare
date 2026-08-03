@@ -9,7 +9,9 @@ public class Medkit : PickupBase
 
     protected override void OnPickup()
     {
-        PlayerStats.Instance.hp = Mathf.Min(PlayerStats.Instance.hp + healAmount, 100);
+        PlayerStats.Instance.hp = Mathf.Min(
+            PlayerStats.Instance.hp + healAmount,
+            PlayerStats.Instance.MaxHp);
         EventCenter.Broadcast<int>("PlayerHpChanged", PlayerStats.Instance.hp);
     }
 }

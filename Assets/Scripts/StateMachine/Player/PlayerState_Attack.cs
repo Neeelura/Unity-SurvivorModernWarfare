@@ -11,13 +11,12 @@ public class PlayerState_Attack : PlayerState_Base
     // 攻击状态优先级为1
     public override int Priority => 1;
 
-    // 使用 static 保持跨状态切换时的值
     // comboIndex 取值 0/1/2，分别对应第一/二/三段攻击
-    private static int comboIndex = 0;
+    private int comboIndex;
 
     // 缓存玩家在攻击期间的点击输入
     // true 表示玩家在攻击动画期间按下了鼠标左键
-    private static bool pendingComboInput = false;
+    private bool pendingComboInput;
 
     public PlayerState_Attack(PlayerController player, StateMachine stateMachine) : base(player, stateMachine) { }
 

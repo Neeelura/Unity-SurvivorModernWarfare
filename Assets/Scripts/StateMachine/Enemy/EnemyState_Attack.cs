@@ -25,6 +25,7 @@ public class EnemyState_Attack : EnemyState_Base
         if (enemy.player == null || nowTargetSqrDist > enemy.attackRangeSqr)
         {
             stateMachine.ChangeState(enemy.chaseState);
+            return;
         }
 
         attackTimer -= Time.deltaTime;

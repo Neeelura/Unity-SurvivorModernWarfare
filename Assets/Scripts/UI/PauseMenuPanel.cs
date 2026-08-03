@@ -32,7 +32,6 @@ public class PauseMenuPanel : BasePanel
         btnMainMenu.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
-            SaveSystem.SaveRuntimeState(WaveManager.Instance.CurrentWave);
             UIManager.Instance.HidePanel<PlayerHUDPanel>();
             UIManager.Instance.HidePanel<PauseMenuPanel>();
             SceneManager.LoadScene("BeginScene");

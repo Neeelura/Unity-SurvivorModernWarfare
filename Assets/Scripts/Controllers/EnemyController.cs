@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.AI;
 
 public class EnemyController : MonoBehaviour, IDamageable
@@ -58,7 +58,7 @@ public class EnemyController : MonoBehaviour, IDamageable
     void Update()
     {
         if (player == null) return;
-        
+
         FSM.Update();
         // DOT 灼烧持续伤害
         // 在 FSM 更新之后执行，确保 DOT 伤害能触发死亡状态切换
@@ -78,7 +78,8 @@ public class EnemyController : MonoBehaviour, IDamageable
                 // 检查是否因 DOT 死亡
                 if (currentHp <= 0)
                 {
-                    DoDie();
+                    dotTimer = 0f;
+                    FSM.TryChangeState(deadState);
                 }
             }
         }
@@ -86,15 +87,16 @@ public class EnemyController : MonoBehaviour, IDamageable
 
     /// <summary>
     /// 初始化/重置敌人属性
-    /// 由 EnemySpawner 在生成时调用，根据 EnemyData 和当前波次配置属性
-    /// 对象池回收再使用时也会走此方法，保证状态重置
     /// </summary>
     /// <param name="data">敌人类型配置 SO</param>
     /// <param name="wave">当前波次</param>
-    public void Initialize(EnemyData data, int wave)
+    /// <param name="targetPlayer">本局玩家引用</param>
+    public bool Initialize(EnemyData data, int wave, PlayerController targetPlayer)
     {
-        // 查找 Player
-        player = FindObjectOfType<PlayerController>();
+        if (data == null || targetPlayer == null)
+            return false;
+
+        player = targetPlayer;
 
         // 应用波次成长后的属性
         maxHp = data.GetScaledHp(wave);
@@ -102,32 +104,33 @@ public class EnemyController : MonoBehaviour, IDamageable
         damage = data.GetScaledDamage(wave);
         attackRange = data.attackRange;
         attackCooldown = data.attackCooldown;
-
-        // 配置 NavMeshAgent
-        if (agent != null)
-        {
-            agent.speed = data.GetScaledSpeed(wave);
-            // 强制 Warp 到当前位置，确保 Agent 注册在 NavMesh 上
-            agent.Warp(transform.position);
-        }
-
-        // 预计算攻击范围距离平方（用于 FSM 状态判断）
         attackRangeSqr = attackRange * attackRange;
 
-        // 清空 DOT 状态（防止对象池复用残留）
         dotTimer = 0f;
-
-        // 记录生成点
+        dotTickTimer = 0f;
         spawnPoint = transform.position;
+
+        // 配置 NavMeshAgent
+        agent.speed = data.GetScaledSpeed(wave);
+
+        bool warpSucces = agent.Warp(transform.position);
+
+        if (!warpSucces || !agent.isOnNavMesh)
+        {
+            Debug.LogError($"[EnemyController] 无法注册到 NavMesh，位置：{transform.position}", gameObject);
+            return false;
+        }
+
+        agent.ResetPath();
+        agent.isStopped = false;
 
         // 确保碰撞体开启
         GetComponent<Collider>().enabled = true;
 
         // 生成后直接追击玩家
-        if (FSM != null && chaseState != null)
-        {
-            FSM.ChangeState(chaseState);
-        }
+        FSM.ChangeState(chaseState);
+
+        return true;
     }
 
     public void DoMove(Vector3 target)
@@ -167,9 +170,12 @@ public class EnemyController : MonoBehaviour, IDamageable
     /// <param name="duration">持续时间</param>
     public void ApplyDOT(int damagePerSecond, float duration)
     {
+        if (currentHp <= 0) return;
+
         bool isNewDOT = dotTimer <= 0f;
         dotDamagePerTick = damagePerSecond;
         dotTimer = duration;
+
         if (isNewDOT)
             dotTickTimer = 0f;  // 新 DOT 立即开始第一跳
     }

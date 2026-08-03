@@ -24,6 +24,7 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     private CharacterController controller;                         // 角色移动控制器
     private Camera mainCamera;                                      // 主摄像机引用
+    private bool isDead;                                            // 防止死亡逻辑重复触发
     [HideInInspector] public PlayerAnimController animController;   // 动画控制器引用
 
     // 伤害判定缓存
@@ -141,18 +142,21 @@ public class PlayerController : MonoBehaviour, IDamageable
     /// <param name="hitPoint">受击点位置</param>
     public void TakeDamage(int damage, Vector3 hitPoint)
     {
+        if (isDead) return;
+
         // 应用护甲减伤公式
         int actualDamage = Mathf.RoundToInt(damage * (100f / (100f + PlayerStats.Instance.TotalArmor)));
 
-        // 扣除生命值
-        PlayerStats.Instance.hp -= actualDamage;
+        // 扣除生命值，并确保生命值不会低于 0
+        PlayerStats.Instance.hp = Mathf.Max(0, PlayerStats.Instance.hp - actualDamage);
 
         // 广播事件
         EventCenter.Broadcast<int>("PlayerHpChanged", PlayerStats.Instance.hp);
 
         // 检查是否死亡
-        if (PlayerStats.Instance.hp <= 0)
+        if (PlayerStats.Instance.hp == 0)
         {
+            isDead = true;
             DoDie();
         }
     }

@@ -32,24 +32,21 @@ public class WaveManager : MonoBehaviour
         Instance = this;
     }
 
-    private void Start()
+    private IEnumerator Start()
     {
         // 监听敌人死亡事件，用于追踪存活数量
         EventCenter.AddListener("EnemyDied", OnEnemyDied);
 
-        // 初始化 UI
-        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
+        yield return null;
+
+        bool continueMode = SaveSystem.IsContinueMode;
+        SaveSystem.IsContinueMode = false;
 
         // 检查是否为"继续游戏"模式
-        if (SaveSystem.IsContinueMode)
-        {
-            SaveSystem.IsContinueMode = false;
+        if (continueMode)
             ContinueGame();
-        }
         else
-        {
             StartGame();
-        }
     }
 
     private void OnDestroy()
@@ -68,11 +65,14 @@ public class WaveManager : MonoBehaviour
         if (IsWaveActive) return;
 
         PlayerLevel.Instance.ResetProgress();
-        PlayerStats.Instance.Recalculate();
 
         IsGameOver = false;
         CurrentWave = 0;
         TotalKills = 0;
+
+        PlayerStats.Instance.Recalculate();
+
+        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
 
         StartCoroutine(WaveLoop(1));
     }
@@ -102,6 +102,8 @@ public class WaveManager : MonoBehaviour
         IsGameOver = false;
         CurrentWave = data.resumeWave;
         TotalKills = data.totalKills;
+
+        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
 
         Debug.Log($"[WaveManager] 继续游戏：从波次 {data.resumeWave} 开始，等级 Lv.{data.playerLevel}，武器 {data.weaponSlots.Count} 把");
 
@@ -149,9 +151,6 @@ public class WaveManager : MonoBehaviour
             // 广播波次结束事件
             EventCenter.Broadcast<int>("WaveEnd", wave);
 
-            // 每波结束自动存档
-            SaveSystem.SaveRuntimeState(wave + 1);
-
             // 最后一波结束后不再等待
             if (wave >= totalWaves)
             {
@@ -161,6 +160,9 @@ public class WaveManager : MonoBehaviour
                 UIManager.Instance.ShowPanel<ResultPanel>();
                 yield break;
             }
+
+            // 每波结束自动存档
+            SaveSystem.SaveRuntimeState(wave + 1);
 
             // 下一波之前的等待时间
             yield return new WaitForSeconds(waveDelay);
@@ -194,6 +196,8 @@ public class WaveManager : MonoBehaviour
     /// </summary>
     public void StopGame()
     {
+        if (IsGameOver) return;
+
         IsGameOver = true;
         IsWaveActive = false;
 

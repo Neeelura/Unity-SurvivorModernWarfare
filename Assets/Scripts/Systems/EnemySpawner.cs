@@ -28,7 +28,8 @@ public class EnemySpawner : MonoBehaviour
     private List<EnemyData> enemyTypes;
 
     // 内部状态
-    private Transform player;
+    private PlayerController player;
+    private Transform playerTransform;
 
     private void Awake()
     {
@@ -41,7 +42,7 @@ public class EnemySpawner : MonoBehaviour
 
     private void Start()
     {
-        player = GameObject.FindGameObjectWithTag("Player")?.transform;
+        TryCachePlayer();
     }
 
     private void OnDestroy()
@@ -55,9 +56,10 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private void OnWaveStart(int wave)
     {
-        if (player == null)
+        if (!TryCachePlayer())
         {
-            player = GameObject.FindGameObjectWithTag("Player")?.transform;
+            Debug.LogError("[EnemySpawner] 未找到 PlayerController");
+            return;
         }
 
         if (WaveManager.Instance != null)
@@ -73,6 +75,8 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private IEnumerator SpawnWave(int wave, int totalCount)
     {
+        WaitForSeconds spawnWait = new WaitForSeconds(spawnInterval);
+
         for (int i = 0; i < totalCount; i++)
         {
             EnemyData data = SelectEnemyType(wave);
@@ -84,7 +88,7 @@ public class EnemySpawner : MonoBehaviour
                 Debug.LogError($"[EnemySpawner] 波次 {wave} 第 {i + 1} 个敌人生成条件无效");
 
             WaveManager.Instance?.OnEnemySpawnAttemptCompleted(spawned);
-            yield return new WaitForSeconds(spawnInterval);
+            yield return spawnWait;
         }
         Debug.Log($"[EnemySpawner] 波次 {wave} 敌人生成完毕，共 {totalCount} 个");
     }
@@ -94,75 +98,61 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private EnemyData SelectEnemyType(int wave)
     {
-        if (enemyTypes == null || enemyTypes.Count == 0) return null;
+        if (enemyTypes == null || enemyTypes.Count == 0)
+            return null;
 
-        List<EnemyData> available = new List<EnemyData>();
-        List<float> weights = new List<float>();
-
-        for (int i = 0; i < enemyTypes.Count; i++)
-        {
-            EnemyData data = enemyTypes[i];
-            if (data == null) continue;
-
-            if (data.IsAvailableAtWave(wave))
-            {
-                available.Add(data);
-                weights.Add(data.spawnWeight);
-            }
-        }
-
-        return WeightedRandom(available, weights);
-    }
-
-    /// <summary>
-    /// 加权随机选择
-    /// 从候选列表中按权重随机选取一个元素
-    /// </summary>
-    private EnemyData WeightedRandom(List<EnemyData> candidates, List<float> weights)
-    {
-        if (candidates.Count == 0) return null;
-        if (candidates.Count == 1) return candidates[0];
-
-        // 计算总权重
         float totalWeight = 0f;
-        for (int i = 0; i < weights.Count; i++)
-            totalWeight += weights[i];
+        EnemyData firstAvailable = null;
+        EnemyData lastWeightedEnemy = null;
 
-        // 随机落在 [0, totalWeight) 区间
-        float random = Random.Range(0f, totalWeight);
-
-        // 累加权重找到对应项
-        float cumulative = 0f;
-        for (int i = 0; i < candidates.Count; i++)
+        // 第一遍：计算当前波次可用敌人的总权重
+        for (int enemyIndex = 0; enemyIndex < enemyTypes.Count; enemyIndex++)
         {
-            cumulative += weights[i];
-            if (random <= cumulative)
-                return candidates[i];
+            EnemyData data = enemyTypes[enemyIndex];
+
+            if (data == null || !data.IsAvailableAtWave(wave))
+                continue;
+
+            if (firstAvailable == null)
+                firstAvailable = data;
+
+            if (data.spawnWeight <= 0f)
+                continue;
+
+            totalWeight += data.spawnWeight;
+            lastWeightedEnemy = data;
         }
 
-        return candidates[candidates.Count - 1];
-    }
+        // 当前波次没有可用敌人
+        if (firstAvailable == null)
+            return null;
 
-    /// <summary>
-    /// 获取敌人生成位置
-    /// 在玩家周围 spawnRadius 距离处，随机找一个 NavMesh 上的有效点
-    /// </summary>
-    private Vector3 GetSpawnPosition()
-    {
-        for (int attempt = 0; attempt < maxSpawnAttempts; attempt++)
+        // 所有可用敌人的权重都小于或等于 0
+        if (totalWeight <= 0f)
+            return firstAvailable;
+
+        float randomWeight = Random.Range(0f, totalWeight);
+        float cumulativeWeight = 0f;
+
+        // 第二遍：根据随机权重选择敌人
+        for (int enemyIndex = 0; enemyIndex < enemyTypes.Count; enemyIndex++)
         {
-            // 随机方向 × 生成半径
-            Vector2 randomCircle = Random.insideUnitCircle.normalized * spawnRadius;
-            Vector3 candidate = player.position + new Vector3(randomCircle.x, 0, randomCircle.y);
+            EnemyData data = enemyTypes[enemyIndex];
 
-            // 在 NavMesh 上采样，确保敌人出生在可行走区域
-            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, navMeshSampleDist, NavMesh.AllAreas))
+            if (data == null ||
+                !data.IsAvailableAtWave(wave) ||
+                data.spawnWeight <= 0f)
             {
-                return hit.position;
+                continue;
             }
+
+            cumulativeWeight += data.spawnWeight;
+
+            if (randomWeight < cumulativeWeight)
+                return data;
         }
 
-        return player.position;
+        return lastWeightedEnemy;
     }
 
     /// <summary>
@@ -170,34 +160,36 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private bool SpawnEnemy(EnemyData data, Vector3 position, int wave)
     {
-        if (data == null || data.prefab == null)
-            return false;
-
         GameObject obj = PoolManager.Instance.Spawn(
             data.prefab, position, Quaternion.identity);
 
-        EnemyController enemy = obj != null ? obj.GetComponent<EnemyController>() : null;
+        EnemyController enemy = obj.GetComponent<EnemyController>();
 
         // 从对象池取出敌人实例
         if (enemy == null)
         {
-            if (obj != null) PoolManager.Instance.Despawn(obj);
+            PoolManager.Instance.Despawn(obj);
             return false;
         }
 
         // 初始化敌人属性（根据类型和波次配置）
-        enemy.Initialize(data, wave);
-        return enemy.agent == null || enemy.agent.isOnNavMesh;
+        if (!enemy.Initialize(data, wave, player))
+        {
+            PoolManager.Instance.Despawn(obj);
+            return false;
+        }
+
+        return true;
     }
 
     private bool TryGetSpawnPosition(out Vector3 position)
     {
-        if (player != null)
+        if (playerTransform != null)
         {
             for (int i = 0; i < maxSpawnAttempts; i++)
             {
                 Vector2 circle = Random.insideUnitCircle.normalized * spawnRadius;
-                Vector3 candidate = player.position + new Vector3(circle.x, 0f, circle.y);
+                Vector3 candidate = playerTransform.position + new Vector3(circle.x, 0f, circle.y);
 
                 if (NavMesh.SamplePosition(candidate, out NavMeshHit hit,
                         navMeshSampleDist, NavMesh.AllAreas))
@@ -210,5 +202,19 @@ public class EnemySpawner : MonoBehaviour
 
         position = default;
         return false;
+    }
+
+    private bool TryCachePlayer()
+    {
+        if (player != null)
+            return true;
+
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject == null)
+            return false;
+
+        player = playerObject.GetComponent<PlayerController>();
+        playerTransform = playerObject.transform;
+        return player != null;
     }
 }

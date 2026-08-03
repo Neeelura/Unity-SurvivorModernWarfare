@@ -49,7 +49,6 @@ public static class SaveSystem
 
         if (WaveManager.Instance != null)
         {
-            data.resumeWave = WaveManager.Instance.CurrentWave;
             data.totalKills = WaveManager.Instance.TotalKills;
         }
 

@@ -146,8 +146,10 @@ public class WeaponManager : MonoBehaviour
     {
         WeaponData weapon = slot.weaponData;
 
+        float effectiveRange = PlayerStats.Instance.CalculateAttackRange(weapon.attackRange);
+
         // 自动索敌
-        Transform nearestEnemy = FindNearestEnemy(PlayerStats.Instance.CalculateAttackRange(weapon.attackRange));
+        Transform nearestEnemy = FindNearestEnemy(effectiveRange);
         if (nearestEnemy == null) return false;  // 范围内没有敌人，不浪费攻击
 
         // 根据武器特殊效果执行不同的攻击逻辑
@@ -155,12 +157,12 @@ public class WeaponManager : MonoBehaviour
         {
             case WeaponEffect.Penetrate:
                 // 穿透：沿射击方向检测多个目标
-                ExecutePenetrate(slot, nearestEnemy);
+                ExecutePenetrate(slot, nearestEnemy, effectiveRange);
                 break;
 
             case WeaponEffect.Scatter:
                 // 散射：扇形范围内检测多个敌人
-                ExecuteScatter(slot);
+                ExecuteScatter(slot, effectiveRange);
                 break;
 
             case WeaponEffect.AOE:
@@ -209,7 +211,7 @@ public class WeaponManager : MonoBehaviour
     /// 穿透攻击：沿射击方向命中多个目标
     /// 以最近敌人方向为基准，命中该方向扇形内的 effectParam 个敌人
     /// </summary>
-    private void ExecutePenetrate(WeaponSlot slot, Transform firstTarget)
+    private void ExecutePenetrate(WeaponSlot slot, Transform firstTarget, float effectiveRange)
     {
         WeaponData weapon = slot.weaponData;
 
@@ -219,7 +221,7 @@ public class WeaponManager : MonoBehaviour
         // 沿射击方向做球形检测，找到路径上的所有敌人
         int hitCount = Physics.OverlapSphereNonAlloc(
             player.transform.position,
-            weapon.attackRange,
+            effectiveRange,
             hitResults,
             player.enemyLayers
         );
@@ -257,13 +259,13 @@ public class WeaponManager : MonoBehaviour
     /// 散射攻击：扇形范围内同时命中多个目标
     /// 在攻击范围内命中最近的 effectParam 个敌人
     /// </summary>
-    private void ExecuteScatter(WeaponSlot slot)
+    private void ExecuteScatter(WeaponSlot slot, float effectiveRange)
     {
         WeaponData weapon = slot.weaponData;
 
         int hitCount = Physics.OverlapSphereNonAlloc(
             player.transform.position,
-            weapon.attackRange,
+            effectiveRange,
             hitResults,
             player.enemyLayers
         );
@@ -298,7 +300,7 @@ public class WeaponManager : MonoBehaviour
                 // 随机散射方向
                 Vector3 randomDir = Quaternion.Euler(0, Random.Range(-30f, 30f), 0)
                     * player.transform.forward;
-                target = player.transform.position + randomDir * weapon.attackRange;
+                target = player.transform.position + randomDir * effectiveRange;
             }
             WeaponVFX.Instance?.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, target);
         }

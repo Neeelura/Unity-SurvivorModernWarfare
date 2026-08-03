@@ -48,11 +48,11 @@ public class ResultPanel : BasePanel
     {
         Time.timeScale = 0f;
 
-        int waves = WaveManager.Instance != null ? WaveManager.Instance.CurrentWave : 0;
-        int kills = WaveManager.Instance != null ? WaveManager.Instance.TotalKills : 0;
+        int waves = WaveManager.Instance.CurrentWave;
+        int kills = WaveManager.Instance.TotalKills;
         int level = PlayerLevel.Instance.level;
 
-        txtWaves.text = $"存活波次: {waves} / 25";
+        txtWaves.text = $"存活波次: {waves} / {WaveManager.Instance.totalWaves}";
         txtKills.text = $"击杀数: {kills}";
         txtLevel.text = $"最高等级: {level}";
 

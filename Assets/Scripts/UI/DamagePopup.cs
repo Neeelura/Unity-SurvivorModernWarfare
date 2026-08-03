@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 伤害飘字管理器
-/// 对象池管理飘字实例，动画用 Coroutine + Lerp
 /// </summary>
 public class DamagePopup : MonoBehaviour
 {

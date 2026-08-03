@@ -9,6 +9,8 @@ using UnityEngine;
 /// </summary>
 public class WeaponVFX : MonoBehaviour
 {
+    private const int MAX_POOL_SIZE_PER_PREFAB = 50;
+
     public static WeaponVFX Instance { get; private set; }
 
     [Header("子弹飞行速度")]
@@ -49,13 +51,22 @@ public class WeaponVFX : MonoBehaviour
 
     private void ReturnToPool(GameObject obj, GameObject prefab)
     {
+        string key = prefab.name;
+        if (!pool.TryGetValue(key, out Queue<GameObject> queue))
+        {
+            queue = new Queue<GameObject>();
+            pool[key] = queue;
+        }
+
+        if (queue.Count >= MAX_POOL_SIZE_PER_PREFAB)
+        {
+            Destroy(obj);
+            return;
+        }
+
         obj.SetActive(false);
         obj.transform.SetParent(poolRoot.transform);
-
-        string key = prefab.name;
-        if (!pool.ContainsKey(key))
-            pool[key] = new Queue<GameObject>();
-        pool[key].Enqueue(obj);
+        queue.Enqueue(obj);
     }
 
     /// <summary>

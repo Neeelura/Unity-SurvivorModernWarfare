@@ -16,6 +16,7 @@ public abstract class PickupBase : MonoBehaviour
     private float spawnTime;
 
     // 缓存的玩家引用
+    private static Transform cachedPlayer;
     protected Transform player;
 
     private void OnEnable()
@@ -23,8 +24,12 @@ public abstract class PickupBase : MonoBehaviour
         spawnTime = Time.time;
         isAttracted = false;
 
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
-        player = playerObj.transform;
+        if (cachedPlayer == null)
+        {
+            cachedPlayer = GameObject.FindGameObjectWithTag("Player")?.transform;
+        }
+
+        player = cachedPlayer;
     }
 
     private void Update()
@@ -32,11 +37,14 @@ public abstract class PickupBase : MonoBehaviour
         if (Time.time - spawnTime < attractDelay) return;
         if (player == null) return;
 
-        float distToPlayer = Vector3.Distance(transform.position, player.position);
-        float pickupRange = PlayerStats.Instance.TotalPickupRange;
+        if (!isAttracted)
+        {
+            float pickupRange = PlayerStats.Instance.TotalPickupRange;
+            float distanceSqr = (transform.position - player.position).sqrMagnitude;
 
-        if (!isAttracted && distToPlayer <= pickupRange)
-            isAttracted = true;
+            if (distanceSqr <= pickupRange * pickupRange)
+                isAttracted = true;
+        }
 
         if (isAttracted)
         {

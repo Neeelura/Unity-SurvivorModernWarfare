@@ -10,6 +10,7 @@ public class PlayerStats
     public static PlayerStats Instance => instance;
 
     public int hp;                       // 当前生命值
+    public int MaxHp { get; private set; }
     private float baseSpeed;            // 基础移动速度
     private float basePickupRange;        // 基础拾取范围
 
@@ -40,7 +41,8 @@ public class PlayerStats
     public void Init(PlayerController player)
     {
         // 初始化基础属性
-        hp = player.maxHp;
+        MaxHp = Mathf.Max(1, player.maxHp);
+        hp = MaxHp;
         baseSpeed = player.baseSpeed;
         basePickupRange = player.basePickupRange;
         critRate = player.critRate;

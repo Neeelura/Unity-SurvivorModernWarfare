@@ -3,12 +3,16 @@
 /// </summary>
 public class EnemyState_Chase : EnemyState_Base
 {
+    private const float PATH_UPDATE_INTERVAL = 0.2f;
+    private float pathUpdateTimer;
+
     public EnemyState_Chase(EnemyController enemy, StateMachine stateMachine) : base(enemy, stateMachine) { }
 
     public override void OnEnter()
     {
         base.OnEnter();
         enemy.animController.DoMove(true);
+        pathUpdateTimer = 0f;
     }
 
     public override void OnUpdate()
@@ -22,7 +26,11 @@ public class EnemyState_Chase : EnemyState_Base
             return;
         }
 
-        // 始终追击玩家
-        enemy.DoMove(enemy.player.transform.position);
+        pathUpdateTimer -= UnityEngine.Time.deltaTime;
+        if (pathUpdateTimer <= 0f)
+        {
+            enemy.DoMove(enemy.player.transform.position);
+            pathUpdateTimer = PATH_UPDATE_INTERVAL;
+        }
     }
 }

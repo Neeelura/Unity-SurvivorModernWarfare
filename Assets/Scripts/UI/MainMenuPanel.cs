@@ -17,6 +17,7 @@ public class MainMenuPanel : BasePanel
         btnStart.onClick.AddListener(() =>
         {
             SaveSystem.IsContinueMode = false;
+            SaveSystem.ClearRuntimeState();
             SceneManager.LoadScene("GameScene");
             UIManager.Instance.HidePanel<MainMenuPanel>();
         });
