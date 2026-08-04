@@ -22,9 +22,9 @@ MonoBehaviour:
   attackCooldown: 1.5
   chaseRange: 10
   patrolRadius: 5
-  expReward: 50
-  hpGrowthRate: 0.15
-  damageGrowthRate: 0.1
-  speedGrowthRate: 0.03
+  expReward: 22
+  hpGrowthRate: 0.18
+  damageGrowthRate: 0.03
+  speedGrowthRate: 0.01
   firstWave: 11
   spawnWeight: 0.1

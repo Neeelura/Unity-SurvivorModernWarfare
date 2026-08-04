@@ -1,34 +1,30 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
-/// 掉落系统（单例）
-/// 管理敌人死亡后的掉落物生成（经验球、医疗包）
-///
-/// 掉落规则：
-///   - 经验球(小)：+10 EXP，概率 80%
-///   - 经验球(大)：+50 EXP，概率 15%
-///   - 医疗包：恢复 30 HP，概率 5%
+/// 掉落系统
+/// 管理敌人死亡后的掉落物生成
 /// </summary>
-public class DropSystem
+public sealed class DropSystem
 {
-    private static DropSystem instance = new DropSystem();
-    public static DropSystem Instance => instance;
+    private readonly PoolManager objectPool;
 
-    // 掉落物预制体（构造时从 Resources 加载）
-    private GameObject expOrbSmallPrefab;
-    private GameObject expOrbLargePrefab;
-    private GameObject medkitPrefab;
+    // 掉落物预制体
+    private readonly GameObject expOrbSmallPrefab;
+    private readonly GameObject expOrbLargePrefab;
+    private readonly GameObject medkitPrefab;
 
-    // 掉落概率
-    public float smallOrbChance = 0.8f;
-    public float largeOrbChance = 0.15f;
-    public float medkitChance = 0.05f;
+    public float medkitChance = 0.01f;
+    public int largeOrbThreshold = 20;
 
     // 掉落散落半径
     public float dropRadius = 1f;
 
-    private DropSystem()
+    public DropSystem(PoolManager objectPool)
     {
+        this.objectPool = objectPool ??
+            throw new System.ArgumentNullException(nameof(objectPool));
+
+        // 加载对应资源
         expOrbSmallPrefab = Resources.Load<GameObject>("Prefabs/Pickups/Exp_Small");
         expOrbLargePrefab = Resources.Load<GameObject>("Prefabs/Pickups/Exp_Large");
         medkitPrefab = Resources.Load<GameObject>("Prefabs/Pickups/Medkit");
@@ -36,26 +32,60 @@ public class DropSystem
 
     /// <summary>
     /// 在指定位置生成掉落物
-    /// 由 EnemyController.DoDie() 调用
     /// </summary>
-    public void SpawnDrops(Vector3 position)
+    public void SpawnDrops(Vector3 position, int experienceReward)
     {
         Vector2 randomOffset = Random.insideUnitCircle * dropRadius;
         Vector3 dropPos = position + new Vector3(randomOffset.x, 0, randomOffset.y);
 
-        float roll = Random.value;
+        // 是否生成医疗包
+        if (Random.value < medkitChance && medkitPrefab != null)
+        {
+            SpawnDrop(medkitPrefab, dropPos);
+            return;
+        }
 
-        if (roll < medkitChance && medkitPrefab != null)
+        // 决定生成大/小经验球模型
+        GameObject experiencePrefab = experienceReward >= largeOrbThreshold
+            ? expOrbLargePrefab : expOrbSmallPrefab;
+        experiencePrefab ??= expOrbSmallPrefab ?? expOrbLargePrefab;
+
+        // 创建掉落物
+        GameObject instance = SpawnDrop(experiencePrefab, dropPos);
+        if (instance == null)
+            return;
+
+        ExpOrb experienceOrb = instance.GetComponent<ExpOrb>();
+        if (experienceOrb == null)
         {
-            PoolManager.Instance.Spawn(medkitPrefab, dropPos, Quaternion.identity);
+            Debug.LogError($"[DropSystem] {experiencePrefab.name} 缺失", instance);
+            objectPool.Despawn(instance);
+            return;
         }
-        else if (roll < medkitChance + largeOrbChance && expOrbLargePrefab != null)
+
+        // 设置经验球实际经验
+        experienceOrb.SetExperienceValue(experienceReward);
+    }
+
+    private GameObject SpawnDrop(GameObject prefab, Vector3 position)
+    {
+        if (prefab == null)
+            return null;
+
+        GameObject instance = objectPool.Spawn(prefab, position, Quaternion.identity);
+        if (instance == null)
+            return null;
+
+        PickupBase pickup = instance.GetComponent<PickupBase>();
+        if (pickup == null)
         {
-            PoolManager.Instance.Spawn(expOrbLargePrefab, dropPos, Quaternion.identity);
+            Debug.LogError($"[DropSystem] {prefab.name} 掉落物缺失", instance);
+            objectPool.Despawn(instance);
+            return null;
         }
-        else if (roll < medkitChance + largeOrbChance + smallOrbChance && expOrbSmallPrefab != null)
-        {
-            PoolManager.Instance.Spawn(expOrbSmallPrefab, dropPos, Quaternion.identity);
-        }
+
+        // 为掉落物绑定对象池
+        pickup.BindPool(objectPool);
+        return instance;
     }
 }

@@ -14,7 +14,6 @@ public enum EnemyType
 /// <summary>
 /// 敌人数据配置
 /// 定义一种敌人类型的全部静态配置
-/// 运行时由 EnemySpawner 根据 EnemyData + 当前波次，调用 EnemyController.Initialize() 配置
 /// </summary>
 [CreateAssetMenu(fileName = "NewEnemy", menuName = "Data/Enemy")]
 public class EnemyData : ScriptableObject
@@ -32,6 +31,10 @@ public class EnemyData : ScriptableObject
     public float attackCooldown = 1.5f; // 攻击冷却
     public float chaseRange = 10f;      // 追逐范围
     public float patrolRadius = 5f;     // 巡逻半径
+
+    [Header("掉落奖励")]
+    [Min(0)]
+    public int expReward = 8;
 
     [Header("波次属性成长")]
     [Tooltip("每波 HP 增长率")]
@@ -52,7 +55,7 @@ public class EnemyData : ScriptableObject
     /// 计算指定波次的实际生命值
     /// 公式：baseMaxHp × (1 + (wave - 1) × hpGrowthRate)
     /// </summary>
-    public int GetScaledHp(int wave)
+    public int GetHp(int wave)
     {
         float scale = 1f + (wave - 1) * hpGrowthRate;
         return Mathf.RoundToInt(baseMaxHp * scale);
@@ -62,7 +65,7 @@ public class EnemyData : ScriptableObject
     /// 计算指定波次的实际移动速度
     /// 公式：baseMoveSpeed × (1 + (wave - 1) × speedGrowthRate)
     /// </summary>
-    public float GetScaledSpeed(int wave)
+    public float GetSpeed(int wave)
     {
         float scale = 1f + (wave - 1) * speedGrowthRate;
         return baseMoveSpeed * scale;
@@ -72,7 +75,7 @@ public class EnemyData : ScriptableObject
     /// 计算指定波次的实际攻击伤害
     /// 公式：baseDamage × (1 + (wave - 1) × damageGrowthRate)
     /// </summary>
-    public int GetScaledDamage(int wave)
+    public int GetDamage(int wave)
     {
         float scale = 1f + (wave - 1) * damageGrowthRate;
         return Mathf.RoundToInt(baseDamage * scale);
@@ -81,7 +84,7 @@ public class EnemyData : ScriptableObject
     /// <summary>
     /// 检查该敌人类型是否在当前波次可用
     /// </summary>
-    public bool IsAvailableAtWave(int wave)
+    public bool IsAvailable(int wave)
     {
         return wave >= firstWave;
     }

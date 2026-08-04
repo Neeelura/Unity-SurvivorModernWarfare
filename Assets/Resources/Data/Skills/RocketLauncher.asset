@@ -37,28 +37,28 @@ MonoBehaviour:
     bonusAttackRange: 0
     bonusPickupRange: 0.15
   - damageMultiplier: 1.3
-    frequencyMultiplier: 1.15
+    frequencyMultiplier: 1.12
     bonusArmor: 0
     bonusSpeed: 0
     bonusDamage: 0
     bonusAttackRange: 0
     bonusPickupRange: 0.2
-  - damageMultiplier: 1.7
-    frequencyMultiplier: 1.3
+  - damageMultiplier: 1.65
+    frequencyMultiplier: 1.25
     bonusArmor: 0
     bonusSpeed: 0
     bonusDamage: 0
     bonusAttackRange: 0
     bonusPickupRange: 0.28
-  - damageMultiplier: 2.2
-    frequencyMultiplier: 1.5
+  - damageMultiplier: 2.05
+    frequencyMultiplier: 1.4
     bonusArmor: 0
     bonusSpeed: 0
     bonusDamage: 0
     bonusAttackRange: 0
     bonusPickupRange: 0.38
-  - damageMultiplier: 3
-    frequencyMultiplier: 1.8
+  - damageMultiplier: 2.5
+    frequencyMultiplier: 1.6
     bonusArmor: 0
     bonusSpeed: 0
     bonusDamage: 0

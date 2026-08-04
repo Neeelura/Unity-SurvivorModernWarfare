@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// 经验球 — 拾取后增加经验值
@@ -7,8 +7,13 @@ public class ExpOrb : PickupBase
 {
     public int expValue = 10;
 
-    protected override void OnPickup()
+    public void SetExperienceValue(int value)
     {
-        PlayerLevel.Instance.GainExp(expValue);
+        expValue = Mathf.Max(0, value);
+    }
+
+    protected override void OnPickup(PlayerController collectingPlayer)
+    {
+        collectingPlayer.GainExp(expValue);
     }
 }

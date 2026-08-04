@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// 武器类型枚举
@@ -25,8 +25,6 @@ public enum WeaponEffect
 
 /// <summary>
 /// 武器某一等级的数据
-/// 每把武器有 1~5 级，每级独立配置伤害倍率、攻击频率、属性加成
-/// 升级仅影响：伤害倍率、攻击频率、属性加成
 /// </summary>
 [System.Serializable]
 public struct WeaponLevelData
@@ -93,11 +91,8 @@ public class WeaponData : ScriptableObject
 
 
     /// <summary>
-    /// 获取指定等级的数据（level 取值 1~5）
-    /// 如果 levelData 已配置，返回对应的等级数据
-    /// 如果 levelData 未配置，使用默认属性加成字段，伤害/频率倍率固定为 1.0
+    /// 获取指定等级的数据
     /// </summary>
-    /// <param name="level">武器等级（1~5），超出范围会钳制到 1~5</param>
     public WeaponLevelData GetLevelData(int level)
     {
         int index = Mathf.Clamp(level, 1, 5) - 1;

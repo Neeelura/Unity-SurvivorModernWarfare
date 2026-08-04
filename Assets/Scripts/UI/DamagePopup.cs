@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,11 +8,6 @@ using UnityEngine.UI;
 /// </summary>
 public class DamagePopup : MonoBehaviour
 {
-    private static DamagePopup instance;
-    public static DamagePopup Instance()
-    {
-        return instance;
-    }
 
     [Header("动画参数")]
     public float floatDistance = 1.5f;
@@ -32,7 +27,6 @@ public class DamagePopup : MonoBehaviour
 
     private void Awake()
     {
-        instance = this;
         popupPrefab = Resources.Load<GameObject>("Prefabs/UI/DamagePopup");
     }
 
@@ -45,10 +39,7 @@ public class DamagePopup : MonoBehaviour
             CreateNew();
     }
 
-    private void OnDestroy()
-    {
-        instance = null;
-    }
+
 
     private void CreateNew()
     {
@@ -71,9 +62,11 @@ public class DamagePopup : MonoBehaviour
         pool.Enqueue(obj);
     }
 
-    public static void Show(Vector3 worldPos, int damage, bool isCritical)
+
+
+    public void ShowDamage(Vector3 worldPos, int damage, bool isCritical)
     {
-        Instance().StartCoroutine(Instance().ShowRoutine(worldPos, damage, isCritical));
+        StartCoroutine(ShowRoutine(worldPos, damage, isCritical));
     }
 
     private IEnumerator ShowRoutine(Vector3 worldPos, int damage, bool isCritical)

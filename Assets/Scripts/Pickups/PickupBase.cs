@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 掉落物基类
-/// 统一吸附、碰撞检测逻辑，子类需实现 OnPickup() 定义拾取效果
+/// 统一吸附、碰撞检测逻辑，子类接收实际拾取玩家并定义拾取效果
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public abstract class PickupBase : MonoBehaviour
@@ -16,8 +16,15 @@ public abstract class PickupBase : MonoBehaviour
     private float spawnTime;
 
     // 缓存的玩家引用
-    private static Transform cachedPlayer;
-    protected Transform player;
+    private static PlayerController cachedPlayer;
+    protected PlayerController player;
+    private PoolManager objectPool;
+
+    public void BindPool(PoolManager targetObjectPool)
+    {
+        objectPool = targetObjectPool ??
+            throw new System.ArgumentNullException(nameof(targetObjectPool));
+    }
 
     private void OnEnable()
     {
@@ -26,7 +33,9 @@ public abstract class PickupBase : MonoBehaviour
 
         if (cachedPlayer == null)
         {
-            cachedPlayer = GameObject.FindGameObjectWithTag("Player")?.transform;
+            GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+            if (playerObject != null)
+                cachedPlayer = playerObject.GetComponent<PlayerController>();
         }
 
         player = cachedPlayer;
@@ -39,8 +48,9 @@ public abstract class PickupBase : MonoBehaviour
 
         if (!isAttracted)
         {
-            float pickupRange = PlayerStats.Instance.TotalPickupRange;
-            float distanceSqr = (transform.position - player.position).sqrMagnitude;
+            float pickupRange = player.PickupRange;
+            float distanceSqr =
+                (transform.position - player.transform.position).sqrMagnitude;
 
             if (distanceSqr <= pickupRange * pickupRange)
                 isAttracted = true;
@@ -50,7 +60,7 @@ public abstract class PickupBase : MonoBehaviour
         {
             transform.position = Vector3.MoveTowards(
                 transform.position,
-                player.position + Vector3.up,
+                player.transform.position + Vector3.up,
                 moveSpeed * Time.deltaTime
             );
         }
@@ -60,12 +70,26 @@ public abstract class PickupBase : MonoBehaviour
     {
         if (!other.CompareTag("Player")) return;
 
-        OnPickup();
-        PoolManager.Instance.Despawn(gameObject);
+        PlayerController collectingPlayer =
+            other.GetComponent<PlayerController>() ??
+            other.GetComponentInParent<PlayerController>();
+        if (collectingPlayer == null)
+            return;
+
+        if (objectPool == null)
+        {
+            Debug.LogError("[PickupBase] Object pool is not bound.", this);
+            return;
+        }
+
+        cachedPlayer = collectingPlayer;
+        player = collectingPlayer;
+        OnPickup(collectingPlayer);
+        objectPool.Despawn(gameObject);
     }
 
     /// <summary>
     /// 拾取效果
     /// </summary>
-    protected abstract void OnPickup();
+    protected abstract void OnPickup(PlayerController collectingPlayer);
 }
