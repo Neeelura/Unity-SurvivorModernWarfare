@@ -12,6 +12,12 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# HybridCLR local toolchain and generated build intermediates
+/HybridCLRData/
+
+# YooAsset generated bundle output
+/Bundles/
+
 # MemoryCaptures can get excessive in size.
 # They also could contain extremely sensitive data
 /[Mm]emoryCaptures/
