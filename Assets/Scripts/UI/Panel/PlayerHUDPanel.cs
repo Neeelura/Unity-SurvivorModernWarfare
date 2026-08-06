@@ -36,14 +36,6 @@ public class PlayerHUDPanel : BasePanel
     private PlayerLevel playerProgress;
     private PlayerStats playerStats;
 
-    public override void BindContext(GameUIContext context)
-    {
-        sessionState = context.SessionState;
-        weaponLoadout = context.WeaponLoadout;
-        playerProgress = context.PlayerProgress;
-        playerStats = context.PlayerStats;
-    }
-
     public override void Init()
     {
         maxHpBarWidth = imgHp.rectTransform.sizeDelta.x;
@@ -107,11 +99,10 @@ public class PlayerHUDPanel : BasePanel
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            Navigation.ShowPanel<PauseMenuPanel>();
+            UIManager.Instance.ShowPanel<PauseMenuPanel>();
         }
 
-        if (!Navigation.IsPanelVisible<PauseMenuPanel>() &&
-            Input.GetKeyDown(KeyCode.Tab))
+        if (Input.GetKeyDown(KeyCode.Tab))
         {
             ToggleAttributePanel();
         }

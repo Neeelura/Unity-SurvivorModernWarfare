@@ -16,8 +16,6 @@ public class GameBootstrapper : MonoBehaviour
     [SerializeField] private PoolManager objectPool;
     [SerializeField] private WeaponVFX weaponVFX;
 
-    private UIManager navigation;
-
     private void Awake()
     {
         ResolveDepend();
@@ -32,9 +30,6 @@ public class GameBootstrapper : MonoBehaviour
         PlayerLevel playerLevel = PlayerLevel.Instance;
         PlayerStats playerStats = PlayerStats.Instance;
 
-        // 为 UI 装载数据上下文
-        GameUIContext uiContext = new GameUIContext(waveManager, weaponManager, playerLevel, playerStats);
-
         UIManager uiManager = UIManager.Instance;
         if (uiManager == null || uiManager.DamagePopup == null)
         {
@@ -42,9 +37,6 @@ public class GameBootstrapper : MonoBehaviour
             enabled = false;
             return;
         }
-
-        uiManager.Configure(uiContext);
-        navigation = uiManager;
 
         // 战斗反馈系统和掉落物系统
         CombatFeedback combatFeedback = new CombatFeedback(uiManager.DamagePopup, weaponVFX);
@@ -59,7 +51,7 @@ public class GameBootstrapper : MonoBehaviour
         playerStats.Recalculate();
         player.Init(waveManager, playerLevel, playerStats, combatFeedback);
         enemySpawner.Init(player, waveManager, dropSpawner, objectPool);
-        waveManager.Init(weaponManager, playerLevel, playerStats, navigation);
+        waveManager.Init(weaponManager, playerLevel, playerStats);
     }
 
     private IEnumerator Start()
@@ -70,17 +62,13 @@ public class GameBootstrapper : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (navigation != null)
-        {
-            EventCenter.RemoveListener(
-                GameEvents.WeaponSelectionRequested,
-                ShowWeaponSelection);
-        }
+        EventCenter.RemoveListener(
+            GameEvents.WeaponSelectionRequested, ShowWeaponSelection);
     }
 
     private void ShowWeaponSelection()
     {
-        navigation.ShowPanel<WeaponSelectPanel>();
+        UIManager.Instance.ShowPanel<WeaponSelectPanel>();
     }
 
     private void ResolveDepend()

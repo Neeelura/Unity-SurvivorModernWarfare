@@ -1,20 +1,10 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// UI 面板基类
 /// </summary>
 public abstract class BasePanel : MonoBehaviour
 {
-    protected UIManager Navigation { get; private set; }
-
-    internal void BindNavigation(UIManager navigation)
-    {
-        Navigation = navigation ??
-            throw new System.ArgumentNullException(nameof(navigation));
-    }
-
-    public virtual void BindContext(GameUIContext context) { }
-
     /// <summary>
     /// 面板初始化
     /// 由 UIManager 在 Instantiate 后、Show() 前调用，只执行一次

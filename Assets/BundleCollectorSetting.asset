@@ -12,20 +12,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 185f6993d5150494d98da50e26cb1c25, type: 3}
   m_Name: BundleCollectorSetting
   m_EditorClassIdentifier: 
-  ShowPackageView: 0
+  ShowPackageView: 1
   ShowEditorAlias: 0
   UniqueBundleName: 0
   Packages:
-  - PackageName: CodePackage
+  - PackageName: GamePackage
     PackageDesc: 
-    EnableAddressable: 0
+    EnableAddressable: 1
     SupportExtensionless: 1
     LocationToLower: 0
     IncludeAssetGUID: 0
     AutoCollectShaders: 1
     IgnoreRuleName: NormalIgnoreRule
     Groups:
-    - GroupName: HotUpdateCode
+    - GroupName: UI
+      GroupDesc: 
+      AssetTags: 
+      ActiveRuleName: EnableGroup
+      Collectors:
+      - CollectPath: Assets/GameRes/UI/BeginPanel.prefab
+        CollectorGUID: 1431ec4d474139e46b666c3b146239ba
+        CollectorType: 0
+        AddressRuleName: AddressByGroupAndFileName
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+    - GroupName: Scenes
+      GroupDesc: 
+      AssetTags: 
+      ActiveRuleName: EnableGroup
+      Collectors:
+      - CollectPath: Assets/Scenes/BeginScene.unity
+        CollectorGUID: b199e69d28519764baa248f5925faccc
+        CollectorType: 0
+        AddressRuleName: AddressByGroupAndFileName
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+    - GroupName: Code
       GroupDesc: 
       AssetTags: 
       ActiveRuleName: EnableGroup
@@ -33,16 +59,16 @@ MonoBehaviour:
       - CollectPath: Assets/HotUpdateAssets/HotUpdate.dll.bytes
         CollectorGUID: cc48ccc03a4cf55489869486f41e4c8a
         CollectorType: 0
-        AddressRuleName: AddressByFileName
-        PackRuleName: PackRawFile
+        AddressRuleName: AddressByGroupAndFileName
+        PackRuleName: PackSeparately
         FilterRuleName: CollectAll
-        AssetTags: 
+        AssetTags: code
         UserData: 
       - CollectPath: Assets/HotUpdateAssets/AOTMetadata
         CollectorGUID: 9a572d0898925904dbba53810c45d268
         CollectorType: 0
-        AddressRuleName: AddressByFileName
-        PackRuleName: PackRawFile
+        AddressRuleName: AddressByGroupAndFileName
+        PackRuleName: PackCollector
         FilterRuleName: CollectAll
-        AssetTags: 
+        AssetTags: code
         UserData: 

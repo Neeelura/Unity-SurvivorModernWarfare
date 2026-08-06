@@ -32,18 +32,17 @@ public class WaveManager : MonoBehaviour
     private WeaponManager weaponManager;
     private PlayerLevel playerLevel;
     private PlayerStats playerStats;
-    private UIManager navigation;
     private bool isInit;
 
 
     /// <summary>
     /// 初始化
     /// </summary>
-    public void Init(WeaponManager weaponManager, PlayerLevel playerLevel, PlayerStats playerStats, UIManager navigation)
+    public void Init(WeaponManager weaponManager, PlayerLevel playerLevel, PlayerStats playerStats)
     {
         if (isInit) return;
 
-        if (weaponManager == null || playerLevel == null || playerStats == null || navigation == null)
+        if (weaponManager == null || playerLevel == null || playerStats == null)
         {
             Debug.LogError("[WaveManager] 相关组件或未初始化", this);
             return;
@@ -52,7 +51,6 @@ public class WaveManager : MonoBehaviour
         this.weaponManager = weaponManager;
         this.playerLevel = playerLevel;
         this.playerStats = playerStats;
-        this.navigation = navigation;
         EventCenter.AddListener(GameEvents.EnemyDied, OnEnemyDied);
         isInit = true;
     }
@@ -99,7 +97,7 @@ public class WaveManager : MonoBehaviour
 
         playerStats.Recalculate();
 
-        navigation.ShowPanel<PlayerHUDPanel>();
+        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
 
         // 开始第一波
         StartCoroutine(WaveLoop(1));
@@ -129,7 +127,7 @@ public class WaveManager : MonoBehaviour
         CurrentWave = data.resumeWave;
         TotalKills = data.totalKills;
 
-        navigation.ShowPanel<PlayerHUDPanel>();
+        UIManager.Instance.ShowPanel<PlayerHUDPanel>();
 
         Debug.Log($"[WaveManager] 继续游戏：从波次 {data.resumeWave} 开始，等级 Lv.{data.playerLevel}，武器 {data.weaponSlots.Count} 把");
 
@@ -177,7 +175,7 @@ public class WaveManager : MonoBehaviour
             {
                 Debug.Log("[WaveManager] 全部波次通关！");
                 SaveSystem.ClearRuntimeState();
-                navigation.ShowPanel<ResultPanel>();
+                UIManager.Instance.ShowPanel<ResultPanel>();
                 yield break;
             }
 
@@ -228,7 +226,7 @@ public class WaveManager : MonoBehaviour
 
         SaveSystem.ClearRuntimeState();
 
-        navigation.ShowPanel<ResultPanel>();
+        UIManager.Instance.ShowPanel<ResultPanel>();
     }
 
     /// <summary>

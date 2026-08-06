@@ -17,23 +17,23 @@ public class PauseMenuPanel : BasePanel
     {
         btnContinue.onClick.AddListener(() =>
         {
-            Navigation.HidePanel<PauseMenuPanel>();
+            UIManager.Instance.HidePanel<PauseMenuPanel>();
             Time.timeScale = 1f;
         });
 
         btnRestart.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
-            Navigation.HidePanel<PlayerHUDPanel>();
-            Navigation.HidePanel<PauseMenuPanel>();
+            UIManager.Instance.HidePanel<PlayerHUDPanel>();
+            UIManager.Instance.HidePanel<PauseMenuPanel>();
             SceneManager.LoadScene("GameScene");
         });
 
         btnMainMenu.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
-            Navigation.HidePanel<PlayerHUDPanel>();
-            Navigation.HidePanel<PauseMenuPanel>();
+            UIManager.Instance.HidePanel<PlayerHUDPanel>();
+            UIManager.Instance.HidePanel<PauseMenuPanel>();
             SceneManager.LoadScene("BeginScene");
         });
     }
@@ -54,7 +54,7 @@ public class PauseMenuPanel : BasePanel
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            Navigation.HidePanel<PauseMenuPanel>();
+            UIManager.Instance.HidePanel<PauseMenuPanel>();
         }
     }
 }

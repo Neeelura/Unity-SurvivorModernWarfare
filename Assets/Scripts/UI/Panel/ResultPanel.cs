@@ -25,11 +25,6 @@ public class ResultPanel : BasePanel
     private WaveManager sessionState;
     private PlayerLevel playerProgress;
 
-    public override void BindContext(GameUIContext context)
-    {
-        sessionState = context.SessionState;
-        playerProgress = context.PlayerProgress;
-    }
 
     public override void Init()
     {
@@ -37,16 +32,16 @@ public class ResultPanel : BasePanel
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("GameScene");
-            Navigation.HidePanel<PlayerHUDPanel>();
-            Navigation.HidePanel<ResultPanel>();
+            UIManager.Instance.HidePanel<PlayerHUDPanel>();
+            UIManager.Instance.HidePanel<ResultPanel>();
         });
 
         btnMainMenu.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("BeginScene");
-            Navigation.HidePanel<PlayerHUDPanel>();
-            Navigation.HidePanel<ResultPanel>();
+            UIManager.Instance.HidePanel<PlayerHUDPanel>();
+            UIManager.Instance.HidePanel<ResultPanel>();
         });
     }
 

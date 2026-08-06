@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// 主菜单面板
 /// </summary>
-public class MainMenuPanel : BasePanel
+public class BeginPanel : BasePanel
 {
     [Header("按钮")]
     public Button btnStart;
@@ -19,7 +19,7 @@ public class MainMenuPanel : BasePanel
             SaveSystem.IsContinueMode = false;
             SaveSystem.ClearRuntimeState();
             SceneManager.LoadScene("GameScene");
-            Navigation.HidePanel<MainMenuPanel>();
+            UIManager.Instance.HidePanel<BeginPanel>();
         });
 
         btnContinue.onClick.AddListener(() =>
@@ -29,7 +29,7 @@ public class MainMenuPanel : BasePanel
 
             SaveSystem.IsContinueMode = true;
             SceneManager.LoadScene("GameScene");
-            Navigation.HidePanel<MainMenuPanel>();
+            UIManager.Instance.HidePanel<BeginPanel>();
         });
 
         btnQuit.onClick.AddListener(() =>

@@ -1,0 +1,35 @@
+{
+    "FileVersion": 1,
+    "PackageName": "GamePackage",
+    "PackageVersion": "2026-08-06-1123",
+    "Entries": [
+        {
+            "BundleGuid": "5136ac56ac0ea9104674be67f16cce9e",
+            "FileName": "5136ac56ac0ea9104674be67f16cce9e.bundle"
+        },
+        {
+            "BundleGuid": "62d059cce5d853f614523e70ac42aa60",
+            "FileName": "62d059cce5d853f614523e70ac42aa60.bundle"
+        },
+        {
+            "BundleGuid": "9156075d5052abaff53ecfbe3e60c5c1",
+            "FileName": "9156075d5052abaff53ecfbe3e60c5c1.bundle"
+        },
+        {
+            "BundleGuid": "9a68b9b9d8703f559a82da033fe2a4b4",
+            "FileName": "9a68b9b9d8703f559a82da033fe2a4b4.bundle"
+        },
+        {
+            "BundleGuid": "d8fc459a62b073a16840ed9f2b620e82",
+            "FileName": "d8fc459a62b073a16840ed9f2b620e82.bundle"
+        },
+        {
+            "BundleGuid": "e256a6a3a4301bc1674445ff6047e9be",
+            "FileName": "e256a6a3a4301bc1674445ff6047e9be.bundle"
+        },
+        {
+            "BundleGuid": "fccc463f32ea0e1756bf2da365abc86c",
+            "FileName": "fccc463f32ea0e1756bf2da365abc86c.bundle"
+        }
+    ]
+}

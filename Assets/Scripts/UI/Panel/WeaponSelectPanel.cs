@@ -19,11 +19,6 @@ public class WeaponSelectPanel : BasePanel
     private List<WeaponData> allWeapons;
     private WeaponManager weaponLoadout;
 
-    public override void BindContext(GameUIContext context)
-    {
-        weaponLoadout = context.WeaponLoadout;
-    }
-
     public override void Init()
     {
         // 从 Resources 加载所有远程武器 SO
@@ -38,19 +33,12 @@ public class WeaponSelectPanel : BasePanel
 
     protected override void OnShow()
     {
-        if (weaponLoadout == null)
-        {
-            Debug.LogError("[WeaponSelectPanel] Missing GameUIContext.", this);
-            Navigation.HidePanel<WeaponSelectPanel>();
-            return;
-        }
-
         Time.timeScale = 0f;
 
         List<WeaponCardData> options = GenerateOptions();
         if (options.Count == 0)
         {
-            Navigation.HidePanel<WeaponSelectPanel>();
+            UIManager.Instance.HidePanel<WeaponSelectPanel>();
             return;
         }
 
@@ -167,7 +155,7 @@ public class WeaponSelectPanel : BasePanel
 
         if (success)
         {
-            Navigation.HidePanel<WeaponSelectPanel>();
+            UIManager.Instance.HidePanel<WeaponSelectPanel>();
         }
     }
 

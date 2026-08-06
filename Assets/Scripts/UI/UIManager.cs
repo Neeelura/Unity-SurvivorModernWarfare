@@ -1,5 +1,8 @@
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using YooAsset;
 
 /// <summary>
 /// UI 管理器
@@ -12,56 +15,26 @@ public class UIManager : MonoBehaviour
     {
         get
         {
-            if (instance != null)
-                return instance;
-
-            instance = FindObjectOfType<UIManager>();
-            if (instance != null)
-                return instance;
-
-            GameObject canvasPrefab =
-                Resources.Load<GameObject>("Prefabs/UI/Canvas");
-            if (canvasPrefab == null)
-            {
-                Debug.LogError(
-                    "[UIManager] Missing Resources/Prefabs/UI/Canvas prefab.");
-                return null;
-            }
-
-            GameObject canvas = Instantiate(canvasPrefab);
-            instance = canvas.GetComponent<UIManager>();
             if (instance == null)
+            {
+                GameObject canvas = Instantiate(Resources.Load<GameObject>("Prefabs/UI/Canvas"));
                 instance = canvas.AddComponent<UIManager>();
-
+            }
             return instance;
         }
     }
 
-    private readonly Dictionary<string, BasePanel> panelDic =
-        new Dictionary<string, BasePanel>();
+    private readonly Dictionary<string, BasePanel> panelDic = new Dictionary<string, BasePanel>();
+    private readonly Dictionary<string, AssetHandle> panelHandleDic = new Dictionary<string, AssetHandle>();
     private Transform canvasTrans;
-    private GameUIContext gameContext;
 
     public DamagePopup DamagePopup { get; private set; }
 
     private void Awake()
     {
-        if (instance != null && instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
         instance = this;
         canvasTrans = transform;
         DamagePopup = GetComponent<DamagePopup>();
-
-        if (DamagePopup == null)
-        {
-            Debug.LogError(
-                "[UIManager] Canvas root requires a DamagePopup component.",
-                this);
-        }
 
         DontDestroyOnLoad(gameObject);
     }
@@ -72,38 +45,22 @@ public class UIManager : MonoBehaviour
             instance = null;
     }
 
-    public void Configure(GameUIContext context)
-    {
-        gameContext = context ??
-            throw new System.ArgumentNullException(nameof(context));
-
-        foreach (BasePanel panel in panelDic.Values)
-        {
-            if (panel != null)
-                panel.BindContext(gameContext);
-        }
-    }
-
     /// <summary>
     /// 面板显示
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <returns></returns>
     public T ShowPanel<T>() where T : BasePanel
     {
         string panelName = typeof(T).Name;
         if (panelDic.ContainsKey(panelName))
         {
-            T existingPanel = panelDic[panelName] as T;
-            BindPanel(existingPanel);
-            return existingPanel;
+            panelDic[panelName].Show();
+            return panelDic[panelName] as T;
         }
 
-        GameObject panelObj = Object.Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
+        GameObject panelObj = Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
         panelObj.transform.SetParent(canvasTrans, false);
 
         T panel = panelObj.GetComponent<T>();
-        BindPanel(panel);
         panel.Init();
         panelDic.Add(panelName, panel);
         panel.Show();
@@ -113,33 +70,43 @@ public class UIManager : MonoBehaviour
     /// <summary>
     /// 隐藏面板
     /// </summary>
-    /// <typeparam name="T"></typeparam>
     public void HidePanel<T>() where T : BasePanel
     {
         string panelName = typeof(T).Name;
         if (panelDic.ContainsKey(panelName))
         {
             panelDic[panelName].Hide();
-            Object.Destroy(panelDic[panelName].gameObject);
+            Destroy(panelDic[panelName].gameObject);
             panelDic.Remove(panelName);
+            panelHandleDic[panelName].Release();
+            panelHandleDic.Remove(panelName);
         }
     }
 
-    public bool IsPanelVisible<T>() where T : BasePanel
+    public IEnumerator ShowPanelAsync<T>(ResourcePackage package, string location) where T : BasePanel
     {
         string panelName = typeof(T).Name;
-        return panelDic.TryGetValue(panelName, out BasePanel panel) &&
-               panel != null &&
-               panel.gameObject.activeSelf;
-    }
 
-    private void BindPanel(BasePanel panel)
-    {
-        if (panel == null)
-            return;
+        if (panelDic.ContainsKey(panelName))
+        {
+            panelDic[panelName].Show();
+            yield break;
+        }
 
-        panel.BindNavigation(this);
-        if (gameContext != null)
-            panel.BindContext(gameContext);
+        AssetHandle handle = package.LoadAssetAsync<GameObject>(location);
+
+        yield return handle;
+
+        InstantiateOperation operation =
+            handle.InstantiateAsync(new InstantiateOptions(true, canvasTrans, false));
+
+        yield return operation;
+
+        T panel = operation.Result.GetComponent<T>();
+
+        panelDic.Add(panelName, panel);
+        panelHandleDic.Add(panelName, handle);
+        panel.Init();
+        panel.Show();
     }
 }

@@ -133,7 +133,7 @@ GameObject:
   - component: {fileID: 567511448}
   - component: {fileID: 567511447}
   m_Layer: 0
-  m_Name: LocalCodeBootstrap
+  m_Name: Boot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
