@@ -99,7 +99,7 @@ public class PlayerHUDPanel : BasePanel
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            UIManager.Instance.ShowPanel<PauseMenuPanel>();
+            UIManager.Instance.ShowPanel<PausePanel>();
         }
 
         if (Input.GetKeyDown(KeyCode.Tab))

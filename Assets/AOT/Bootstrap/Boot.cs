@@ -11,25 +11,38 @@ using HybridCLR;
 using YooAsset.Editor;
 #endif
 
+/// <summary>
+/// 项目启动器
+/// 主要负责热更新资源的加载与场景的调用
+/// </summary>
 public sealed class Boot : MonoBehaviour
 {
+    private static Boot instance;
+
+    public static Boot Instance => instance;
+
+    public const string BeginSceneLocation = "Scenes_BeginScene";
+    public const string GameSceneLocation = "Scenes_GameScene";
+
     private const string PackageName = "GamePackage";
     private const string DllLocation = "Code_HotUpdate.dll";
-    private const string BeginSceneLocation = "Scenes_BeginScene";
 
+    private ResourcePackage package;
     private SceneHandle activeSceneHandle;
 
     private void Awake()
     {
+        instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
     private IEnumerator Start()
     {
+        // 初始化 YooAssets
         YooAssets.Initialize();
+        package = YooAssets.CreatePackage(PackageName);
 
-        ResourcePackage package = YooAssets.CreatePackage(PackageName);
-
+        // 根据不同的运行模式，创建不同的初始化参数
 #if UNITY_EDITOR
         var result = EditorSimulateBuildInvoker.Build(PackageName, (int)EBundleType.VirtualAssetBundle);
         var fileSystem = FileSystemParameters
@@ -39,26 +52,22 @@ public sealed class Boot : MonoBehaviour
             EditorFileSystemParameters = fileSystem
         };
 #else
-        var fileSystem = FileSystemParameters
-            .CreateDefaultBuiltinFileSystemParameters();
+        var fileSystem = FileSystemParameters.CreateDefaultBuiltinFileSystemParameters();
         var options = new OfflinePlayModeOptions
         {
             BuiltinFileSystemParameters = fileSystem
         };
 #endif
-
         var initialize = package.InitializePackageAsync(options);
         yield return initialize;
 
         var version = package.RequestPackageVersionAsync();
         yield return version;
 
-        var manifest = package.LoadPackageManifestAsync(
-            new LoadPackageManifestOptions(version.PackageVersion, 60));
+        var manifest = package.LoadPackageManifestAsync(new LoadPackageManifestOptions(version.PackageVersion, 60));
         yield return manifest;
 
-        Debug.Log(
-            $"[Boot] Package ready: {PackageName}, " + $"version={version.PackageVersion}");
+        Debug.Log($"[Boot] Package ready: {PackageName}, " + $"version={version.PackageVersion}");
 
 #if !UNITY_EDITOR
         yield return LoadAotMetadata(package);
@@ -71,11 +80,9 @@ public sealed class Boot : MonoBehaviour
         Assembly hotAssembly;
 
 #if UNITY_EDITOR
-        hotAssembly = AppDomain.CurrentDomain.GetAssemblies()
-            .First(x => x.GetName().Name == "HotUpdate");
+        hotAssembly = AppDomain.CurrentDomain.GetAssemblies().First(x => x.GetName().Name == "HotUpdate");
 #else
-        TextAsset dllAsset =
-            dllHandle.GetAssetObject<TextAsset>();
+        TextAsset dllAsset = dllHandle.GetAssetObject<TextAsset>();
 
         hotAssembly = Assembly.Load(dllAsset.bytes);
 #endif
@@ -87,14 +94,15 @@ public sealed class Boot : MonoBehaviour
             .GetMethod("Run", BindingFlags.Public | BindingFlags.Static)
             .Invoke(null, null);
 
-        activeSceneHandle = package.LoadSceneAsync(BeginSceneLocation, LoadSceneMode.Single);
-        yield return activeSceneHandle;
-
-        Debug.Log($"[Boot] Scene loaded: {activeSceneHandle.SceneName}");
+        yield return LoadSceneRoutine(BeginSceneLocation);
     }
 
-    private IEnumerator LoadAotMetadata(
-        ResourcePackage package)
+    private void OnDestroy()
+    {
+        instance = null;
+    }
+
+    private IEnumerator LoadAotMetadata(ResourcePackage package)
     {
         foreach (string dllName in AOTGenericReferences.PatchedAOTAssemblyList)
         {
@@ -106,13 +114,39 @@ public sealed class Boot : MonoBehaviour
 
             TextAsset metadataAsset = handle.GetAssetObject<TextAsset>();
 
-            RuntimeApi.LoadMetadataForAOTAssembly(
-                metadataAsset.bytes,
-                HomologousImageMode.SuperSet);
+            RuntimeApi.LoadMetadataForAOTAssembly(metadataAsset.bytes, HomologousImageMode.SuperSet);
 
             handle.Release();
 
             Debug.Log($"[Boot] Loaded metadata: {dllName}");
         }
+    }
+
+    public void LoadScene(string location)
+    {
+        StartCoroutine(LoadSceneRoutine(location));
+    }
+
+    private IEnumerator LoadSceneRoutine(string location)
+    {
+        SceneHandle previousSceneHandle = activeSceneHandle;
+
+        SceneHandle nextSceneHandle = package.LoadSceneAsync(location, LoadSceneMode.Single);
+
+        activeSceneHandle = nextSceneHandle;
+
+        yield return nextSceneHandle;
+
+        if (nextSceneHandle.Status != EOperationStatus.Succeeded)
+        {
+            Debug.LogError($"[Boot] Scene load failed: {location}\n" + nextSceneHandle.Error);
+
+            activeSceneHandle = previousSceneHandle;
+            yield break;
+        }
+
+        previousSceneHandle?.Release();
+
+        Debug.Log($"[Boot] Scene loaded: {nextSceneHandle.SceneName}");
     }
 }

@@ -17,15 +17,24 @@ public class UIManager : MonoBehaviour
         {
             if (instance == null)
             {
-                GameObject canvas = Instantiate(Resources.Load<GameObject>("Prefabs/UI/Canvas"));
+                ResourcePackage package = YooAssets.GetPackage(PackageName);
+                AssetHandle handle = package.LoadAssetSync<GameObject>(CanvasLocation);
+                GameObject canvas = handle.InstantiateSync();
                 instance = canvas.AddComponent<UIManager>();
+                instance.canvasHandle = handle;
             }
             return instance;
         }
     }
 
+    private const string PackageName = "GamePackage";
+    private const string CanvasLocation = "UI_Canvas";
+
     private readonly Dictionary<string, BasePanel> panelDic = new Dictionary<string, BasePanel>();
     private readonly Dictionary<string, AssetHandle> panelHandleDic = new Dictionary<string, AssetHandle>();
+
+    private ResourcePackage package;
+    private AssetHandle canvasHandle;
     private Transform canvasTrans;
 
     public DamagePopup DamagePopup { get; private set; }
@@ -33,6 +42,7 @@ public class UIManager : MonoBehaviour
     private void Awake()
     {
         instance = this;
+        package = YooAssets.GetPackage(PackageName);
         canvasTrans = transform;
         DamagePopup = GetComponent<DamagePopup>();
 
@@ -41,6 +51,12 @@ public class UIManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        foreach (var handle in panelHandleDic.Values)
+        {
+            handle.Release();
+        }
+        canvasHandle?.Release();
+
         if (instance == this)
             instance = null;
     }
@@ -57,12 +73,16 @@ public class UIManager : MonoBehaviour
             return panelDic[panelName] as T;
         }
 
-        GameObject panelObj = Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
-        panelObj.transform.SetParent(canvasTrans, false);
+        string location = $"UI_{panelName}";
+        AssetHandle handle = package.LoadAssetSync<GameObject>(location);
 
+        GameObject panelObj = handle.InstantiateSync(new InstantiateOptions(true, canvasTrans, false));
         T panel = panelObj.GetComponent<T>();
-        panel.Init();
         panelDic.Add(panelName, panel);
+        panelHandleDic.Add(panelName, handle);
+
+
+        panel.Init();
         panel.Show();
         return panel;
     }
@@ -77,36 +97,10 @@ public class UIManager : MonoBehaviour
         {
             panelDic[panelName].Hide();
             Destroy(panelDic[panelName].gameObject);
+
             panelDic.Remove(panelName);
             panelHandleDic[panelName].Release();
             panelHandleDic.Remove(panelName);
         }
-    }
-
-    public IEnumerator ShowPanelAsync<T>(ResourcePackage package, string location) where T : BasePanel
-    {
-        string panelName = typeof(T).Name;
-
-        if (panelDic.ContainsKey(panelName))
-        {
-            panelDic[panelName].Show();
-            yield break;
-        }
-
-        AssetHandle handle = package.LoadAssetAsync<GameObject>(location);
-
-        yield return handle;
-
-        InstantiateOperation operation =
-            handle.InstantiateAsync(new InstantiateOptions(true, canvasTrans, false));
-
-        yield return operation;
-
-        T panel = operation.Result.GetComponent<T>();
-
-        panelDic.Add(panelName, panel);
-        panelHandleDic.Add(panelName, handle);
-        panel.Init();
-        panel.Show();
     }
 }

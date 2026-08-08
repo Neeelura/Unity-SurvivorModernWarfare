@@ -30,8 +30,8 @@ MonoBehaviour:
       AssetTags: 
       ActiveRuleName: EnableGroup
       Collectors:
-      - CollectPath: Assets/GameRes/UI/BeginPanel.prefab
-        CollectorGUID: 1431ec4d474139e46b666c3b146239ba
+      - CollectPath: Assets/GameRes/Prefabs/UI
+        CollectorGUID: d9a37de2294d28d4a9587ba3117e546c
         CollectorType: 0
         AddressRuleName: AddressByGroupAndFileName
         PackRuleName: PackSeparately
@@ -45,6 +45,14 @@ MonoBehaviour:
       Collectors:
       - CollectPath: Assets/Scenes/BeginScene.unity
         CollectorGUID: b199e69d28519764baa248f5925faccc
+        CollectorType: 0
+        AddressRuleName: AddressByGroupAndFileName
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+      - CollectPath: Assets/Scenes/GameScene.unity
+        CollectorGUID: 9fc0d4010bbf28b4594072e72b8655ab
         CollectorType: 0
         AddressRuleName: AddressByGroupAndFileName
         PackRuleName: PackSeparately

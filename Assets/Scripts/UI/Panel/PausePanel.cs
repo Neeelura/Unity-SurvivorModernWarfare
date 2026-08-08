@@ -1,12 +1,11 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 暂停菜单面板
 /// ESC 键呼出/关闭
 /// </summary>
-public class PauseMenuPanel : BasePanel
+public class PausePanel : BasePanel
 {
     [Header("按钮")]
     public Button btnContinue;
@@ -17,7 +16,7 @@ public class PauseMenuPanel : BasePanel
     {
         btnContinue.onClick.AddListener(() =>
         {
-            UIManager.Instance.HidePanel<PauseMenuPanel>();
+            UIManager.Instance.HidePanel<PausePanel>();
             Time.timeScale = 1f;
         });
 
@@ -25,16 +24,16 @@ public class PauseMenuPanel : BasePanel
         {
             Time.timeScale = 1f;
             UIManager.Instance.HidePanel<PlayerHUDPanel>();
-            UIManager.Instance.HidePanel<PauseMenuPanel>();
-            SceneManager.LoadScene("GameScene");
+            UIManager.Instance.HidePanel<PausePanel>();
+            Boot.Instance.LoadScene(Boot.GameSceneLocation);
         });
 
         btnMainMenu.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
             UIManager.Instance.HidePanel<PlayerHUDPanel>();
-            UIManager.Instance.HidePanel<PauseMenuPanel>();
-            SceneManager.LoadScene("BeginScene");
+            UIManager.Instance.HidePanel<PausePanel>();
+            Boot.Instance.LoadScene(Boot.BeginSceneLocation);
         });
     }
 
@@ -54,7 +53,7 @@ public class PauseMenuPanel : BasePanel
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            UIManager.Instance.HidePanel<PauseMenuPanel>();
+            UIManager.Instance.HidePanel<PausePanel>();
         }
     }
 }

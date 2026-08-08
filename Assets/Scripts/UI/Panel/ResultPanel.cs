@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 结算面板
@@ -31,17 +30,21 @@ public class ResultPanel : BasePanel
         btnPlayAgain.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene("GameScene");
+
             UIManager.Instance.HidePanel<PlayerHUDPanel>();
             UIManager.Instance.HidePanel<ResultPanel>();
+
+            Boot.Instance.LoadScene(Boot.BeginSceneLocation);
         });
 
         btnMainMenu.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene("BeginScene");
+
             UIManager.Instance.HidePanel<PlayerHUDPanel>();
             UIManager.Instance.HidePanel<ResultPanel>();
+
+            Boot.Instance.LoadScene(Boot.BeginSceneLocation);
         });
     }
 

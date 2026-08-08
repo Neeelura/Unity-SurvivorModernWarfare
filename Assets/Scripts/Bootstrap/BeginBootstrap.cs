@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using UnityEngine;
-using YooAsset;
+﻿using UnityEngine;
 
 /// <summary>
 /// BeginScene 启动器
@@ -8,9 +6,8 @@ using YooAsset;
 /// </summary>
 public class BeginBootstrap : MonoBehaviour
 {
-    private IEnumerator Start()
+    private void Start()
     {
-        yield return UIManager.Instance.ShowPanelAsync<BeginPanel>(
-            YooAssets.GetPackage("GamePackage"), "UI_BeginPanel");
+        UIManager.Instance.ShowPanel<BeginPanel>();
     }
 }

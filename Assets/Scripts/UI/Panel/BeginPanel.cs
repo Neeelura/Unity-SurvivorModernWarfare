@@ -18,8 +18,10 @@ public class BeginPanel : BasePanel
         {
             SaveSystem.IsContinueMode = false;
             SaveSystem.ClearRuntimeState();
-            SceneManager.LoadScene("GameScene");
+
+            Time.timeScale = 1f;
             UIManager.Instance.HidePanel<BeginPanel>();
+            Boot.Instance.LoadScene(Boot.GameSceneLocation);
         });
 
         btnContinue.onClick.AddListener(() =>
@@ -28,8 +30,10 @@ public class BeginPanel : BasePanel
             if (!data.CanContinue) return;
 
             SaveSystem.IsContinueMode = true;
-            SceneManager.LoadScene("GameScene");
+
+            Time.timeScale = 1f;
             UIManager.Instance.HidePanel<BeginPanel>();
+            Boot.Instance.LoadScene(Boot.GameSceneLocation);
         });
 
         btnQuit.onClick.AddListener(() =>
