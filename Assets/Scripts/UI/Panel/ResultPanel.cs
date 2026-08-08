@@ -32,21 +32,13 @@ public class ResultPanel : BasePanel
 
         btnPlayAgain.onClick.AddListener(() =>
         {
-            Time.timeScale = 1f;
-
-            UIManager.Instance.HidePanel<PlayerHUDPanel>();
-            UIManager.Instance.HidePanel<ResultPanel>();
-
-            Boot.Instance.LoadScene(Boot.BeginSceneLocation);
+            SaveSystem.IsContinueMode = false;
+            SaveSystem.ClearRuntimeState();
+            Boot.Instance.LoadScene(Boot.GameSceneLocation);
         });
 
         btnMainMenu.onClick.AddListener(() =>
         {
-            Time.timeScale = 1f;
-
-            UIManager.Instance.HidePanel<PlayerHUDPanel>();
-            UIManager.Instance.HidePanel<ResultPanel>();
-
             Boot.Instance.LoadScene(Boot.BeginSceneLocation);
         });
     }

@@ -21,6 +21,8 @@ public sealed class Boot : MonoBehaviour
 
     public static Boot Instance => instance;
 
+    private bool isLoadingScene;
+
     public const string BeginSceneLocation = "Scenes_BeginScene";
     public const string GameSceneLocation = "Scenes_GameScene";
 
@@ -124,16 +126,20 @@ public sealed class Boot : MonoBehaviour
 
     public void LoadScene(string location)
     {
+        if (isLoadingScene) return;
+
+        Time.timeScale = 1f;
+        UIManager.Instance.HideAllPanels();
+
         StartCoroutine(LoadSceneRoutine(location));
     }
 
     private IEnumerator LoadSceneRoutine(string location)
     {
+        isLoadingScene = true;
+
         SceneHandle previousSceneHandle = activeSceneHandle;
-
         SceneHandle nextSceneHandle = package.LoadSceneAsync(location, LoadSceneMode.Single);
-
-        activeSceneHandle = nextSceneHandle;
 
         yield return nextSceneHandle;
 
@@ -141,11 +147,15 @@ public sealed class Boot : MonoBehaviour
         {
             Debug.LogError($"[Boot] Scene load failed: {location}\n" + nextSceneHandle.Error);
 
-            activeSceneHandle = previousSceneHandle;
+            nextSceneHandle.Release();
+            isLoadingScene = false;
             yield break;
         }
 
+        activeSceneHandle = nextSceneHandle;
         previousSceneHandle?.Release();
+
+        isLoadingScene = false;
 
         Debug.Log($"[Boot] Scene loaded: {nextSceneHandle.SceneName}");
     }

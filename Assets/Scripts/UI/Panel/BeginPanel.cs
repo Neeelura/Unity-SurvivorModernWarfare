@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 主菜单面板
@@ -19,8 +18,6 @@ public class BeginPanel : BasePanel
             SaveSystem.IsContinueMode = false;
             SaveSystem.ClearRuntimeState();
 
-            Time.timeScale = 1f;
-            UIManager.Instance.HidePanel<BeginPanel>();
             Boot.Instance.LoadScene(Boot.GameSceneLocation);
         });
 
@@ -31,8 +28,6 @@ public class BeginPanel : BasePanel
 
             SaveSystem.IsContinueMode = true;
 
-            Time.timeScale = 1f;
-            UIManager.Instance.HidePanel<BeginPanel>();
             Boot.Instance.LoadScene(Boot.GameSceneLocation);
         });
 

@@ -103,4 +103,20 @@ public class UIManager : MonoBehaviour
             panelHandleDic.Remove(panelName);
         }
     }
+
+    public void HideAllPanels()
+    {
+        foreach (BasePanel panel in panelDic.Values)
+        {
+            panel.Hide();
+            Destroy(panel.gameObject);
+        }
+        foreach (AssetHandle handle in panelHandleDic.Values)
+        {
+            handle.Release();
+        }
+
+        panelDic.Clear();
+        panelHandleDic.Clear();
+    }
 }
