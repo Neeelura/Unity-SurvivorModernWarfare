@@ -9,10 +9,13 @@ public sealed class WeaponLoadout
     private readonly List<WeaponSlot> slots;
     private readonly int maxSlots;
 
-    public WeaponLoadout(List<WeaponSlot> slots, int maxSlots)
+    private readonly IReadOnlyList<WeaponData> availableWeapons;
+
+    public WeaponLoadout(List<WeaponSlot> slots, int maxSlots, IReadOnlyList<WeaponData> availableWeapons)
     {
         this.slots = slots;
         this.maxSlots = maxSlots;
+        this.availableWeapons = availableWeapons;
     }
 
     public void NormalizeSlots()
@@ -111,15 +114,13 @@ public sealed class WeaponLoadout
         if (savedSlots == null || savedSlots.Count == 0)
             return;
 
-        WeaponData[] allWeapons = Resources.LoadAll<WeaponData>("Data/Skills");
-
         for (int i = 0; i < savedSlots.Count && slots.Count < maxSlots; i++)
         {
             WeaponSlotData savedSlot = savedSlots[i];
             if (string.IsNullOrEmpty(savedSlot.weaponName))
                 continue;
 
-            WeaponData weapon = FindWeapon(allWeapons, savedSlot.weaponName);
+            WeaponData weapon = FindWeapon(availableWeapons, savedSlot.weaponName);
             if (weapon == null)
             {
                 Debug.LogWarning($"[WeaponManager] RestoreSlots: 未找到武器 {savedSlot.weaponName}");
@@ -173,14 +174,13 @@ public sealed class WeaponLoadout
         return false;
     }
 
-    private static WeaponData FindWeapon(WeaponData[] weapons, string weaponName)
+    private static WeaponData FindWeapon(IReadOnlyList<WeaponData> weapons, string weaponName)
     {
-        for (int i = 0; i < weapons.Length; i++)
+        for (int i = 0; i < weapons.Count; i++)
         {
             if (weapons[i] != null && weapons[i].weaponName == weaponName)
                 return weapons[i];
         }
-
         return null;
     }
 }

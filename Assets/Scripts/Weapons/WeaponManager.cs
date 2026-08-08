@@ -38,6 +38,11 @@ public class WeaponSlot
 /// </summary>
 public class WeaponManager : MonoBehaviour
 {
+    [Header("全部武器配置")]
+    [SerializeField] private WeaponData[] availableWeapons;
+
+    public IReadOnlyList<WeaponData> AvailableWeapons => availableWeapons;
+
     // 定义 4 个武器槽
     public const int MAX_SLOTS = 4;
     // 公开给 Unity 进行序列化
@@ -70,7 +75,7 @@ public class WeaponManager : MonoBehaviour
         if (modelPresenter != null)
             modelPresenter.Clear();
 
-        loadout = new WeaponLoadout(slots, MAX_SLOTS);
+        loadout = new WeaponLoadout(slots, MAX_SLOTS, availableWeapons);
         combat = new WeaponCombat(player, playerStats, combatFeedback);
         modelPresenter = new WeaponModelPresenter(weaponModelParents);
         this.playerStats = playerStats;
@@ -168,7 +173,7 @@ public class WeaponManager : MonoBehaviour
     private WeaponLoadout GetLoadout()
     {
         if (loadout == null)
-            loadout = new WeaponLoadout(slots, MAX_SLOTS);
+            loadout = new WeaponLoadout(slots, MAX_SLOTS, availableWeapons);
 
         return loadout;
     }

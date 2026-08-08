@@ -21,13 +21,13 @@ public class WeaponSelectPanel : BasePanel
 
     public override void Init()
     {
-        // 从 Resources 加载所有远程武器 SO
+        weaponLoadout = FindObjectOfType<WeaponManager>();
         allWeapons = new List<WeaponData>();
-        WeaponData[] loaded = Resources.LoadAll<WeaponData>("Data/Skills");
-        foreach (WeaponData w in loaded)
+
+        foreach (WeaponData weapon in weaponLoadout.AvailableWeapons)
         {
-            if (w.weaponType == WeaponType.Ranged)
-                allWeapons.Add(w);
+            if (weapon.weaponType == WeaponType.Ranged)
+                allWeapons.Add(weapon);
         }
     }
 

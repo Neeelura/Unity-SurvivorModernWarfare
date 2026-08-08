@@ -16,6 +16,11 @@ public class GameBootstrapper : MonoBehaviour
     [SerializeField] private PoolManager objectPool;
     [SerializeField] private WeaponVFX weaponVFX;
 
+    [Header("掉落物")]
+    [SerializeField] private GameObject expOrbSmallPrefab;
+    [SerializeField] private GameObject expOrbLargePrefab;
+    [SerializeField] private GameObject medkitPrefab;
+
     private void Awake()
     {
         ResolveDepend();
@@ -40,7 +45,7 @@ public class GameBootstrapper : MonoBehaviour
 
         // 战斗反馈系统和掉落物系统
         CombatFeedback combatFeedback = new CombatFeedback(uiManager.DamagePopup, weaponVFX);
-        DropSystem dropSpawner = new DropSystem(objectPool);
+        DropSystem dropSpawner = new DropSystem(objectPool, expOrbSmallPrefab, expOrbLargePrefab, medkitPrefab);
 
         // 链接武器选择事件
         EventCenter.AddListener(GameEvents.WeaponSelectionRequested, ShowWeaponSelection);

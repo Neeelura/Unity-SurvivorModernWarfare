@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,14 +21,10 @@ public class DamagePopup : MonoBehaviour
     public int poolSize = 20;
 
     // 飘字预制体
-    private GameObject popupPrefab;
+    [Header("飘字资源")]
+    [SerializeField] private GameObject popupPrefab;
     private Queue<GameObject> pool = new Queue<GameObject>();
     private Transform poolRoot;
-
-    private void Awake()
-    {
-        popupPrefab = Resources.Load<GameObject>("Prefabs/UI/DamagePopup");
-    }
 
     private void Start()
     {

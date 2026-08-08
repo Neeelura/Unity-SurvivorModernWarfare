@@ -38,6 +38,11 @@ public class PlayerHUDPanel : BasePanel
 
     public override void Init()
     {
+        sessionState = FindObjectOfType<WaveManager>();
+        weaponLoadout = FindObjectOfType<WeaponManager>();
+        playerProgress = PlayerLevel.Instance;
+        playerStats = PlayerStats.Instance;
+
         maxHpBarWidth = imgHp.rectTransform.sizeDelta.x;
 
         playerStats.HpChanged += OnHpChanged;

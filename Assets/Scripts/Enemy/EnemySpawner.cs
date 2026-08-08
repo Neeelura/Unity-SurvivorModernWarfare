@@ -23,7 +23,8 @@ public class EnemySpawner : MonoBehaviour
     public float navMeshSampleDist = 5f;
 
     // 敌人类型数据
-    private List<EnemyData> enemyTypes;
+    [Header("敌人数据")]
+    [SerializeField] private List<EnemyData> enemyTypes = new List<EnemyData>();
 
     // 内部状态
     private PlayerController player;
@@ -52,10 +53,6 @@ public class EnemySpawner : MonoBehaviour
         this.waveManager = waveManager;
         this.dropSpawner = dropSpawner;
         this.objectPool = objectPool;
-
-        // 加载敌人配置
-        enemyTypes = new List<EnemyData>(
-        Resources.LoadAll<EnemyData>("Data/Enemies"));
 
         waveManager.WaveStarted += OnWaveStart;
         isInit = true;
@@ -88,11 +85,6 @@ public class EnemySpawner : MonoBehaviour
 
         for (int i = 0; i < totalCount; i++)
         {
-            while (!waveManager.IsGameOver)
-            {
-                yield return null;
-            }
-
             if (waveManager.IsGameOver)
                 yield break;
 

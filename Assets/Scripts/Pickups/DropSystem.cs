@@ -19,15 +19,12 @@ public sealed class DropSystem
     // 掉落散落半径
     public float dropRadius = 1f;
 
-    public DropSystem(PoolManager objectPool)
+    public DropSystem(PoolManager objectPool, GameObject expOrbSmallPrefab, GameObject expOrbLargePrefab, GameObject medkitPrefab)
     {
-        this.objectPool = objectPool ??
-            throw new System.ArgumentNullException(nameof(objectPool));
-
-        // 加载对应资源
-        expOrbSmallPrefab = Resources.Load<GameObject>("Prefabs/Pickups/Exp_Small");
-        expOrbLargePrefab = Resources.Load<GameObject>("Prefabs/Pickups/Exp_Large");
-        medkitPrefab = Resources.Load<GameObject>("Prefabs/Pickups/Medkit");
+        this.objectPool = objectPool;
+        this.expOrbSmallPrefab = expOrbSmallPrefab;
+        this.expOrbLargePrefab = expOrbLargePrefab;
+        this.medkitPrefab = medkitPrefab;
     }
 
     /// <summary>

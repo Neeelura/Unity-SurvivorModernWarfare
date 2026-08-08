@@ -27,6 +27,9 @@ public class ResultPanel : BasePanel
 
     public override void Init()
     {
+        sessionState = FindObjectOfType<WaveManager>();
+        playerProgress = PlayerLevel.Instance;
+
         btnPlayAgain.onClick.AddListener(() =>
         {
             Time.timeScale = 1f;

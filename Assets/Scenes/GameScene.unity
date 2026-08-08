@@ -297,8 +297,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spawnRadius: 15
   spawnInterval: 0.3
+  lateSpawnInterval: 0.12
   maxSpawnAttempts: 10
   navMeshSampleDist: 5
+  enemyTypes:
+  - {fileID: 11400000, guid: 593de641c3feb4c4194a089f627fbf01, type: 2}
+  - {fileID: 11400000, guid: 9cdbb81e0903b274681cac7dd4a855e9, type: 2}
+  - {fileID: 11400000, guid: 8787b2c3b627bc14e9286fb49a64836b, type: 2}
 --- !u!114 &562991351
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -314,7 +319,7 @@ MonoBehaviour:
   totalWaves: 25
   waveDelay: 5
   startDelay: 3
-  enemyCountMultiplier: 1
+  enemyCountMulti: 1
 --- !u!114 &562991352
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -333,6 +338,9 @@ MonoBehaviour:
   weaponManager: {fileID: 1711602402}
   objectPool: {fileID: 562991354}
   weaponVFX: {fileID: 562991353}
+  expOrbSmallPrefab: {fileID: 2293048718334654669, guid: 924e3031d47206549b64dd54af8617cb, type: 3}
+  expOrbLargePrefab: {fileID: 2013498201581596680, guid: e98a2b11a617423469d01f297c1254c4, type: 3}
+  medkitPrefab: {fileID: 4144426361390700892, guid: ed66c4f3f1171a24190e84da410bf3b8, type: 3}
 --- !u!114 &562991353
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -571,6 +579,38 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.size
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[0]
+      value: 
+      objectReference: {fileID: 11400000, guid: 1e9b30e4b06bef34ea0fbd4dac81d0a3, type: 2}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[1]
+      value: 
+      objectReference: {fileID: 11400000, guid: cc9fc8ea63df58a41ac6f53b4ce9c2ee, type: 2}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[2]
+      value: 
+      objectReference: {fileID: 11400000, guid: 53ed1a1f7e309bb46a6ff79b8d2db1d3, type: 2}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[3]
+      value: 
+      objectReference: {fileID: 11400000, guid: 92d8e70d4315aed4c946f5baf921a247, type: 2}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[4]
+      value: 
+      objectReference: {fileID: 11400000, guid: 0d6806a09af7784429448004d79f7239, type: 2}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[5]
+      value: 
+      objectReference: {fileID: 11400000, guid: 1fe417ff4e1a893469154aacae61105b, type: 2}
+    - target: {fileID: 6207656331189155851, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
+      propertyPath: availableWeapons.Array.data[6]
+      value: 
+      objectReference: {fileID: 11400000, guid: 7985da83af7d55e439713a9b8b30a2e7, type: 2}
     - target: {fileID: 7082690803881972266, guid: 7821d3f99670c314aa6bf1ec4447a6cf, type: 3}
       propertyPath: m_LocalPosition.x
       value: 15

@@ -190,3 +190,4 @@ MonoBehaviour:
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   critColor: {r: 1, g: 0, b: 0, a: 1}
   poolSize: 20
+  popupPrefab: {fileID: 113428872956189978, guid: 947cf8d40d7d1c242af5c5c75959b47c, type: 3}
