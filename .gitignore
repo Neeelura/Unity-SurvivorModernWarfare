@@ -15,8 +15,20 @@
 # HybridCLR local toolchain and generated build intermediates
 /HybridCLRData/
 
-# YooAsset generated bundle output
-/Bundles/
+# YooAsset build output
+# Keep the GamePackage editor simulation manifest so a clone can run in
+# Unity Editor without rebuilding the package first. Other bundle output
+# remains local-only.
+/Bundles/*
+!/Bundles/StandaloneWindows64/
+/Bundles/StandaloneWindows64/*
+!/Bundles/StandaloneWindows64/GamePackage/
+/Bundles/StandaloneWindows64/GamePackage/*
+!/Bundles/StandaloneWindows64/GamePackage/Simulate/
+!/Bundles/StandaloneWindows64/GamePackage/Simulate/**
+
+# The built-in package and hot-update payload are intentionally tracked.
+# They are required for a clone to run against the committed local baseline.
 
 # MemoryCaptures can get excessive in size.
 # They also could contain extremely sensitive data
@@ -75,9 +87,6 @@ crashlytics-build.properties
 
 # Auto-generated terrain upgrade files
 /[Aa]ssets/_TerrainAutoUpgrade/
-
-# Third-party art resources
-/[Aa]ssets/ArtRes/
 
 # Packed Addressables
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
