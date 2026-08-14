@@ -26,7 +26,7 @@ MonoBehaviour:
   patchAOTAssemblies:
   - System.Core
   - mscorlib
-  outputLinkFile: HybridCLRGenerate/link.xml
-  outputAOTGenericReferenceFile: HybridCLRGenerate/AOTGenericReferences.cs
+  outputLinkFile: AOT/HybridCLRGenerate/link.xml
+  outputAOTGenericReferenceFile: AOT/HybridCLRGenerate/AOTGenericReferences.cs
   maxGenericReferenceIteration: 10
   maxMethodBridgeGenericIteration: 10

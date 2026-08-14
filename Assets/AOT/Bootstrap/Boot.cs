@@ -7,10 +7,6 @@ using UnityEngine.SceneManagement;
 using YooAsset;
 using HybridCLR;
 
-#if UNITY_EDITOR
-using YooAsset.Editor;
-#endif
-
 /// <summary>
 /// 项目启动器
 /// 主要负责热更新资源的加载与场景的调用
@@ -31,6 +27,8 @@ public sealed class Boot : MonoBehaviour
 
     private ResourcePackage package;
     private SceneHandle activeSceneHandle;
+
+    public Action BeforeSceneLoad { get; set; }
 
     private void Awake()
     {
@@ -101,6 +99,7 @@ public sealed class Boot : MonoBehaviour
 
     private void OnDestroy()
     {
+        BeforeSceneLoad = null;
         instance = null;
     }
 
@@ -129,7 +128,7 @@ public sealed class Boot : MonoBehaviour
         if (isLoadingScene) return;
 
         Time.timeScale = 1f;
-        UIManager.Instance.CloseAllPanels();
+        BeforeSceneLoad?.Invoke();
 
         StartCoroutine(LoadSceneRoutine(location));
     }

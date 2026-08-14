@@ -18,6 +18,8 @@ namespace HotUpdate
 
         public static void Run()
         {
+            Boot.Instance.BeforeSceneLoad = () => UIManager.Instance.CloseAllPanels();
+
             var values = new List<MetadataProbeValue>
             {
                 new MetadataProbeValue(10),

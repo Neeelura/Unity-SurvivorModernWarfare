@@ -1,7 +1,10 @@
 {
     "name": "HotUpdate",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "GUID:f2ac757d20d9bbb429f979cd69bb6020",
+        "GUID:e34a5702dd353724aa315fb8011f08c3"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
