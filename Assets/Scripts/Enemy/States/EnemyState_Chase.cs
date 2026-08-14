@@ -3,7 +3,7 @@
 /// </summary>
 public class EnemyState_Chase : EnemyState_Base
 {
-    private const float PATH_UPDATE_INTERVAL = 0.2f;
+    private const float PathUpdateInterval = 0.2f;
     private float pathUpdateTimer;
 
     public EnemyState_Chase(EnemyController enemy, StateMachine stateMachine) : base(enemy, stateMachine) { }
@@ -30,7 +30,7 @@ public class EnemyState_Chase : EnemyState_Base
         if (pathUpdateTimer <= 0f)
         {
             enemy.DoMove(enemy.player.transform.position);
-            pathUpdateTimer = PATH_UPDATE_INTERVAL;
+            pathUpdateTimer = PathUpdateInterval;
         }
     }
 }

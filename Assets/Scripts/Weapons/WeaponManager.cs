@@ -11,7 +11,7 @@ public class WeaponSlot
     public int level = 1;       //武器等级
     public float cooldownTimer;     //武器攻击间隔
 
-    public bool CanUpgrade => level < 5;        //是否可以被升级
+    public bool CanUpgrade => level < WeaponData.MaxLevel; // 是否可以被升级
 
     /// <summary>
     /// 计算实际攻击间隔
@@ -38,50 +38,48 @@ public class WeaponSlot
 /// </summary>
 public class WeaponManager : MonoBehaviour
 {
+    private static WeaponManager instance;
+
+    public static WeaponManager Instance => instance;
+
     [Header("全部武器配置")]
     [SerializeField] private WeaponData[] availableWeapons;
 
     public IReadOnlyList<WeaponData> AvailableWeapons => availableWeapons;
 
     // 定义 4 个武器槽
-    public const int MAX_SLOTS = 4;
-    // 公开给 Unity 进行序列化
+    public const int MaxSlots = 4;
     public List<WeaponSlot> slots = new List<WeaponSlot>();
-    // 供其他系统使用
     public IReadOnlyList<WeaponSlot> Slots => slots;
 
 
     public event System.Action Changed;
 
     // 武器模型挂载位置
-    public Transform[] weaponModelParents = new Transform[MAX_SLOTS];
+    public Transform[] weaponModelParents = new Transform[MaxSlots];
 
     // 初始化子系统
     private WeaponLoadout loadout;
     private WeaponCombat combat;
     private WeaponModelPresenter modelPresenter;
-    private PlayerStats playerStats;
 
 
 
-    public void Init(PlayerController player,PlayerStats playerStats,CombatFeedback combatFeedback)
+    public void Init(PlayerController player, DamagePopup damagePopup, WeaponVFX weaponVFX)
     {
-        if (player == null || playerStats == null || combatFeedback == null)
-        {
-            Debug.LogError("[WeaponManager] 相关组件或未初始化", this);
-            return;
-        }
-
         if (modelPresenter != null)
             modelPresenter.Clear();
 
-        loadout = new WeaponLoadout(slots, MAX_SLOTS, availableWeapons);
-        combat = new WeaponCombat(player, playerStats, combatFeedback);
+        loadout = new WeaponLoadout(slots, MaxSlots, availableWeapons);
+        combat = new WeaponCombat(player, damagePopup, weaponVFX);
         modelPresenter = new WeaponModelPresenter(weaponModelParents);
-        this.playerStats = playerStats;
 
-        loadout.NormalizeSlots();
         modelPresenter.RefreshAll(slots);
+    }
+
+    private void Awake()
+    {
+        instance = this;
     }
 
     /// <summary>
@@ -89,33 +87,25 @@ public class WeaponManager : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        combat?.Tick(slots, Time.deltaTime);
+        combat.Tick(slots, Time.deltaTime);
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
     }
 
     /// <summary>
     /// 添加新武器
     /// </summary>
-    public bool AddWeapon(WeaponData weapon)
+    public void AddWeapon(WeaponData weapon)
     {
-        // 添加失败
-        if (!GetLoadout().TryAddWeapon(weapon, out int slotIndex, out bool upgraded))
-            return false;
-
-        // 当前武器不存在，添加模型
-        if (!upgraded)
-            modelPresenter?.Refresh(slotIndex, slots);
-
-        // 重新计算相关属性
-        playerStats.Recalculate();
+        loadout.AddWeapon(weapon, out int slotIndex);
+        modelPresenter.Refresh(slotIndex, slots);
+        PlayerStats.Instance.Recalculate();
         Changed?.Invoke();
-
-        WeaponSlot slot = slots[slotIndex];
-        if (upgraded)
-            Debug.Log($"[WeaponManager] {slot.weaponData.weaponName} 升级到 Lv.{slot.level}");
-        else
-            Debug.Log($"[WeaponManager] 装备新武器: {weapon.weaponName} Lv.1 → 槽位 {slotIndex}");
-
-        return true;
+        Debug.Log($"[WeaponManager] 装备新武器: {weapon.weaponName} Lv.1 → 槽位 {slotIndex}");
     }
 
     /// <summary>
@@ -123,9 +113,9 @@ public class WeaponManager : MonoBehaviour
     /// </summary>
     public void RestoreSlots(List<WeaponSlotData> savedSlots)
     {
-        modelPresenter?.Clear();
-        GetLoadout().RestoreSlots(savedSlots);
-        modelPresenter?.RefreshAll(slots);
+        modelPresenter.Clear();
+        loadout.RestoreSlots(savedSlots);
+        modelPresenter.RefreshAll(slots);
         Changed?.Invoke();
 
         if (savedSlots != null && savedSlots.Count > 0)
@@ -135,12 +125,12 @@ public class WeaponManager : MonoBehaviour
     /// <summary>
     /// 升级武器
     /// </summary>
-    public bool UpgradeWeapon(int slotIndex)
+    public bool UpgradeWeapon(WeaponData weapon)
     {
-        if (!GetLoadout().TryUpgradeWeapon(slotIndex, out WeaponSlot slot))
+        if (!loadout.TryUpgradeWeapon(weapon, out WeaponSlot slot))
             return false;
 
-        playerStats.Recalculate();
+        PlayerStats.Instance.Recalculate();
         Changed?.Invoke();
         Debug.Log($"[WeaponManager] {slot.weaponData.weaponName} 升级到 Lv.{slot.level}");
         return true;
@@ -151,15 +141,7 @@ public class WeaponManager : MonoBehaviour
     /// </summary>
     public bool HasEmptySlot()
     {
-        return GetLoadout().HasEmptySlot();
-    }
-
-    /// <summary>
-    /// 获取有效装备列表
-    /// </summary>
-    public List<WeaponSlot> GetEquippedSlots()
-    {
-        return GetLoadout().GetEquippedSlots();
+        return loadout.HasEmptySlot();
     }
 
     /// <summary>
@@ -167,14 +149,6 @@ public class WeaponManager : MonoBehaviour
     /// </summary>
     public bool IsWeaponEquipped(WeaponData weapon)
     {
-        return GetLoadout().IsWeaponEquipped(weapon);
-    }
-
-    private WeaponLoadout GetLoadout()
-    {
-        if (loadout == null)
-            loadout = new WeaponLoadout(slots, MAX_SLOTS, availableWeapons);
-
-        return loadout;
+        return loadout.IsWeaponEquipped(weapon);
     }
 }

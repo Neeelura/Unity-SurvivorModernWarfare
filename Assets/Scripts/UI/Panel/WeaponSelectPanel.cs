@@ -7,7 +7,7 @@ using UnityEngine;
 /// 弹出时游戏暂停，玩家必须选择一把武器后才恢复游戏
 ///
 /// 选项生成规则：
-///   - 有空槽位时：优先 2 新武器 + 1 升级
+///   - 有空槽位时：优先新武器，不足 3 张时用升级选项补齐
 ///   - 槽位满 4 时：只出已装备武器的升级选项
 /// </summary>
 public class WeaponSelectPanel : BasePanel
@@ -15,30 +15,27 @@ public class WeaponSelectPanel : BasePanel
     [Header("卡片 UI")]
     public WeaponCard[] cards = new WeaponCard[3];
 
-    // 武器数据池（从 Resources 加载）
     private List<WeaponData> allWeapons;
-    private WeaponManager weaponLoadout;
 
     public override void Init()
     {
-        weaponLoadout = FindObjectOfType<WeaponManager>();
         allWeapons = new List<WeaponData>();
 
-        foreach (WeaponData weapon in weaponLoadout.AvailableWeapons)
+        foreach (WeaponData weapon in WeaponManager.Instance.AvailableWeapons)
         {
             if (weapon.weaponType == WeaponType.Ranged)
                 allWeapons.Add(weapon);
         }
     }
 
-    protected override void OnShow()
+    protected override void OnOpen()
     {
         Time.timeScale = 0f;
 
         List<WeaponCardData> options = GenerateOptions();
         if (options.Count == 0)
         {
-            UIManager.Instance.HidePanel<WeaponSelectPanel>();
+            UIManager.Instance.ClosePanel<WeaponSelectPanel>();
             return;
         }
 
@@ -52,7 +49,7 @@ public class WeaponSelectPanel : BasePanel
         }
     }
 
-    protected override void OnHide()
+    protected override void OnClose()
     {
         Time.timeScale = 1f;
     }
@@ -63,11 +60,11 @@ public class WeaponSelectPanel : BasePanel
     private List<WeaponCardData> GenerateOptions()
     {
         List<WeaponCardData> options = new List<WeaponCardData>();
-        bool hasEmptySlots = weaponLoadout.HasEmptySlot();
+        bool hasEmptySlots = WeaponManager.Instance.HasEmptySlot();
 
         // 收集可升级的武器
         List<WeaponSlot> upgradable = new List<WeaponSlot>();
-        foreach (WeaponSlot slot in weaponLoadout.GetEquippedSlots())
+        foreach (WeaponSlot slot in WeaponManager.Instance.Slots)
         {
             if (slot.CanUpgrade)
                 upgradable.Add(slot);
@@ -77,15 +74,14 @@ public class WeaponSelectPanel : BasePanel
         List<WeaponData> unequipped = new List<WeaponData>();
         foreach (WeaponData weapon in allWeapons)
         {
-            if (weapon != null && !weaponLoadout.IsWeaponEquipped(weapon))
+            if (!WeaponManager.Instance.IsWeaponEquipped(weapon))
                 unequipped.Add(weapon);
         }
 
         if (hasEmptySlots)
         {
-            // 优先新武器，最多 3 张，不够用升级选项补齐
             Shuffle(unequipped);
-            for (int i = 0; i < unequipped.Count && options.Count < 3; i++)
+            for (int i = 0; i < unequipped.Count && options.Count < cards.Length; i++)
             {
                 options.Add(new WeaponCardData
                 {
@@ -95,34 +91,19 @@ public class WeaponSelectPanel : BasePanel
                     newLevel = 1,
                 });
             }
-
-            Shuffle(upgradable);
-            for (int i = 0; i < upgradable.Count && options.Count < 3; i++)
-            {
-                WeaponSlot slot = upgradable[i];
-                options.Add(new WeaponCardData
-                {
-                    weaponData = slot.weaponData,
-                    isUpgrade = true,
-                    currentLevel = slot.level,
-                    newLevel = slot.level + 1,
-                });
-            }
         }
-        else
+
+        Shuffle(upgradable);
+        for (int i = 0; i < upgradable.Count && options.Count < cards.Length; i++)
         {
-            Shuffle(upgradable);
-            for (int i = 0; i < 3 && i < upgradable.Count; i++)
+            WeaponSlot slot = upgradable[i];
+            options.Add(new WeaponCardData
             {
-                WeaponSlot slot = upgradable[i];
-                options.Add(new WeaponCardData
-                {
-                    weaponData = slot.weaponData,
-                    isUpgrade = true,
-                    currentLevel = slot.level,
-                    newLevel = slot.level + 1,
-                });
-            }
+                weaponData = slot.weaponData,
+                isUpgrade = true,
+                currentLevel = slot.level,
+                newLevel = slot.level + 1,
+            });
         }
 
         return options;
@@ -130,33 +111,14 @@ public class WeaponSelectPanel : BasePanel
 
     private void ApplySelection(WeaponCardData data)
     {
-        bool success;
+        bool success = true;
         if (data.isUpgrade)
-        {
-            int slotIndex = -1;
-            System.Collections.Generic.IReadOnlyList<WeaponSlot> slots = weaponLoadout.Slots;
-            for (int i = 0; i < slots.Count; i++)
-            {
-                WeaponSlot slot = slots[i];
-                if (slot != null &&
-                    slot.weaponData != null &&
-                    slot.weaponData.weaponName == data.weaponData.weaponName)
-                {
-                    slotIndex = i;
-                    break;
-                }
-            }
-            success = weaponLoadout.UpgradeWeapon(slotIndex);
-        }
+            success = WeaponManager.Instance.UpgradeWeapon(data.weaponData);
         else
-        {
-            success = weaponLoadout.AddWeapon(data.weaponData);
-        }
+            WeaponManager.Instance.AddWeapon(data.weaponData);
 
         if (success)
-        {
-            UIManager.Instance.HidePanel<WeaponSelectPanel>();
-        }
+            UIManager.Instance.ClosePanel<WeaponSelectPanel>();
     }
 
     private void Shuffle<T>(List<T> list)

@@ -1,65 +1,21 @@
 ﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// 武器视觉特效管理器
-/// 管理子弹飞行、爆炸等视觉特效的对象池
+/// 负责子弹飞行、爆炸和火焰效果
 /// </summary>
 public class WeaponVFX : MonoBehaviour
 {
-    private const int MAX_POOL_SIZE_PER_PREFAB = 50;
-
     [Header("子弹飞行速度")]
     public float bulletSpeed = 20f;         // 普通子弹/火箭弹飞行速度
     public float flameDuration = 0.6f;      // 火焰持续时间
 
-    // 子弹对象池
-    private Dictionary<string, Queue<GameObject>> pool = new Dictionary<string, Queue<GameObject>>();
-    private GameObject poolRoot;
+    private PoolManager objectPool;
 
-    private void Awake()
+    public void Init(PoolManager objectPool)
     {
-        poolRoot = new GameObject("WeaponVFXPool");
-        poolRoot.transform.SetParent(transform, false);
-    }
-
-
-
-    private GameObject GetFromPool(GameObject prefab)
-    {
-        string key = prefab.name;
-        if (!pool.ContainsKey(key))
-            pool[key] = new Queue<GameObject>();
-
-        GameObject obj;
-        if (pool[key].Count > 0)
-            obj = pool[key].Dequeue();
-        else
-            obj = Instantiate(prefab);
-
-        obj.SetActive(true);
-        return obj;
-    }
-
-    private void ReturnToPool(GameObject obj, GameObject prefab)
-    {
-        string key = prefab.name;
-        if (!pool.TryGetValue(key, out Queue<GameObject> queue))
-        {
-            queue = new Queue<GameObject>();
-            pool[key] = queue;
-        }
-
-        if (queue.Count >= MAX_POOL_SIZE_PER_PREFAB)
-        {
-            Destroy(obj);
-            return;
-        }
-
-        obj.SetActive(false);
-        obj.transform.SetParent(poolRoot.transform);
-        queue.Enqueue(obj);
+        this.objectPool = objectPool;
     }
 
     /// <summary>
@@ -97,8 +53,7 @@ public class WeaponVFX : MonoBehaviour
     /// </summary>
     private IEnumerator BulletRoutine(GameObject prefab, Vector3 start, Vector3 end, GameObject explosionPrefab)
     {
-        GameObject bullet = GetFromPool(prefab);
-        bullet.transform.position = start;
+        GameObject bullet = objectPool.Spawn(prefab, start, Quaternion.identity);
 
         // 朝向目标
         Vector3 dir = (end - start).normalized;
@@ -122,20 +77,16 @@ public class WeaponVFX : MonoBehaviour
         // 爆炸特效
         if (explosionPrefab != null)
         {
-            GameObject explosion = GetFromPool(explosionPrefab);
-            explosion.transform.position = end;
-            explosion.SetActive(true);
-            // 爆炸持续一段时间后回收（这里用固定延时，粒子系统可自播放）
-            StartCoroutine(RecycleAfterDelay(explosion, explosionPrefab, 1f));
+            GameObject explosion = objectPool.Spawn(explosionPrefab, end, Quaternion.identity);
+            StartCoroutine(RecycleAfterDelay(explosion, 1f));
         }
 
-        ReturnToPool(bullet, prefab);
+        objectPool.Despawn(bullet);
     }
 
     private IEnumerator FlameRoutine(GameObject prefab, Vector3 start, Vector3 target)
     {
-        GameObject flame = GetFromPool(prefab);
-        flame.transform.position = start;
+        GameObject flame = objectPool.Spawn(prefab, start, Quaternion.identity);
 
         // 朝向目标
         Vector3 dir = (target - start).normalized;
@@ -144,12 +95,12 @@ public class WeaponVFX : MonoBehaviour
 
         yield return new WaitForSeconds(flameDuration);
 
-        ReturnToPool(flame, prefab);
+        objectPool.Despawn(flame);
     }
 
-    private IEnumerator RecycleAfterDelay(GameObject obj, GameObject prefab, float delay)
+    private IEnumerator RecycleAfterDelay(GameObject obj, float delay)
     {
         yield return new WaitForSeconds(delay);
-        ReturnToPool(obj, prefab);
+        objectPool.Despawn(obj);
     }
 }

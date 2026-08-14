@@ -8,21 +8,17 @@ public readonly struct PlayerStatResult
 {
     public int Armor { get; }
     public float Speed { get; }
-    public float DamageMultiplier { get; }
-    public float AttackRangeMultiplier { get; }
+    public float DamageMulti { get; }
+    public float AttackRangeMulti { get; }
     public float PickupRange { get; }
 
     public PlayerStatResult(
-        int armor,
-        float speed,
-        float damageMultiplier,
-        float attackRangeMultiplier,
-        float pickupRange)
+        int armor, float speed, float damageMulti, float attackRangeMulti, float pickupRange)
     {
         Armor = armor;
         Speed = speed;
-        DamageMultiplier = damageMultiplier;
-        AttackRangeMultiplier = attackRangeMultiplier;
+        DamageMulti = damageMulti;
+        AttackRangeMulti = attackRangeMulti;
         PickupRange = pickupRange;
     }
 }
@@ -33,10 +29,7 @@ public readonly struct PlayerStatResult
 public static class PlayerStatCalculator
 {
     public static PlayerStatResult Calculate(
-        float baseSpeed,
-        float basePickupRange,
-        int playerLevel,
-        IReadOnlyList<WeaponSlot> slots)
+        float baseSpeed, float basePickupRange, int playerLevel, IReadOnlyList<WeaponSlot> slots)
     {
         int weaponArmor = 0;
         float weaponSpeed = 0f;
@@ -72,8 +65,7 @@ public static class PlayerStatCalculator
         float attackBonus = Math.Min((playerLevel - 1) * 0.01f, 1f);
 
         return new PlayerStatResult(
-            totalArmor,
-            totalSpeed,
+            totalArmor, totalSpeed,
             (1f + weaponDamage) * (1f + attackBonus),
             1f + weaponAttackRange,
             basePickupRange * (1f + weaponPickupRange));

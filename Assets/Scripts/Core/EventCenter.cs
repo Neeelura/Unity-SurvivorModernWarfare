@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 public static class GameEvents
@@ -12,8 +12,7 @@ public static class GameEvents
 /// </summary>
 public static class EventCenter
 {
-    private static readonly Dictionary<string, Action> eventTable =
-        new Dictionary<string, Action>();
+    private static readonly Dictionary<string, Action> eventTable = new Dictionary<string, Action>();
 
     public static void AddListener(string eventType, Action handler)
     {

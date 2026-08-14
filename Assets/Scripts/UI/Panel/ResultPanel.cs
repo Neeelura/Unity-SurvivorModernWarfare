@@ -4,7 +4,6 @@ using UnityEngine.UI;
 /// <summary>
 /// 结算面板
 /// 游戏结束（死亡或通关）时显示
-/// 数据通过 GameUIContext 注入，不依赖其他面板实例
 /// </summary>
 public class ResultPanel : BasePanel
 {
@@ -21,15 +20,8 @@ public class ResultPanel : BasePanel
     public Button btnPlayAgain;
     public Button btnMainMenu;
 
-    private WaveManager sessionState;
-    private PlayerLevel playerProgress;
-
-
     public override void Init()
     {
-        sessionState = FindObjectOfType<WaveManager>();
-        playerProgress = PlayerLevel.Instance;
-
         btnPlayAgain.onClick.AddListener(() =>
         {
             SaveSystem.IsContinueMode = false;
@@ -46,21 +38,15 @@ public class ResultPanel : BasePanel
     /// <summary>
     /// 显示结算界面
     /// </summary>
-    protected override void OnShow()
+    protected override void OnOpen()
     {
-        if (sessionState == null || playerProgress == null)
-        {
-            Debug.LogError("[ResultPanel] Missing GameUIContext.", this);
-            return;
-        }
-
         Time.timeScale = 0f;
 
-        int waves = sessionState.CurrentWave;
-        int kills = sessionState.TotalKills;
-        int level = playerProgress.Level;
+        int waves = WaveManager.Instance.CurrentWave;
+        int kills = WaveManager.Instance.TotalKills;
+        int level = PlayerLevel.Instance.Level;
 
-        txtWaves.text = $"存活波次: {waves} / {sessionState.TotalWaves}";
+        txtWaves.text = $"存活波次: {waves} / {WaveManager.Instance.TotalWaves}";
         txtKills.text = $"击杀数: {kills}";
         txtLevel.text = $"最高等级: {level}";
 

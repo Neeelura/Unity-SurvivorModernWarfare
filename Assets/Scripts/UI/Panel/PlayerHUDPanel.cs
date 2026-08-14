@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 游戏内 HUD 面板
-/// 数据通过 GameUIContext 注入，运行时通过事件更新
+/// 初始化时连接本局数据，运行时通过事件更新
 /// </summary>
 public class PlayerHUDPanel : BasePanel
 {
@@ -31,52 +31,29 @@ public class PlayerHUDPanel : BasePanel
     public Text txtPickupRange;
 
     private float maxHpBarWidth;
-    private WaveManager sessionState;
-    private WeaponManager weaponLoadout;
-    private PlayerLevel playerProgress;
-    private PlayerStats playerStats;
 
     public override void Init()
     {
-        sessionState = FindObjectOfType<WaveManager>();
-        weaponLoadout = FindObjectOfType<WeaponManager>();
-        playerProgress = PlayerLevel.Instance;
-        playerStats = PlayerStats.Instance;
-
         maxHpBarWidth = imgHp.rectTransform.sizeDelta.x;
 
-        playerStats.HpChanged += OnHpChanged;
-        playerProgress.ExpChanged += OnExpChanged;
-        playerProgress.LevelUp += OnLevelUp;
-        sessionState.WaveStarted += OnWaveStart;
+        PlayerStats.Instance.HpChanged += OnHpChanged;
+        PlayerLevel.Instance.ExpChanged += OnExpChanged;
+        PlayerLevel.Instance.LevelUp += OnLevelUp;
+        WaveManager.Instance.WaveStarted += OnWaveStart;
         EventCenter.AddListener(GameEvents.EnemyDied, OnEnemyDied);
-        if (weaponLoadout != null)
-            weaponLoadout.Changed += RefreshWeaponSlots;
+        WeaponManager.Instance.Changed += RefreshWeaponSlots;
     }
 
-    protected override void OnShow()
+    protected override void OnOpen()
     {
-        if (sessionState == null ||
-            weaponLoadout == null ||
-            playerProgress == null ||
-            playerStats == null)
-        {
-            Debug.LogError("[PlayerHUDPanel] Missing GameUIContext.", this);
-            return;
-        }
+        int wave = Mathf.Max(1, WaveManager.Instance.CurrentWave);
 
-        int wave = Mathf.Max(1, sessionState.CurrentWave);
-        int totalWaves = sessionState.TotalWaves;
-        int kills = sessionState.TotalKills;
+        txtLevel.text = $"Lv.{PlayerLevel.Instance.Level}";
+        txtWave.text = $"波次 {wave} / {WaveManager.Instance.TotalWaves}";
+        txtKillCount.text = $"击杀 {WaveManager.Instance.TotalKills}";
 
-        txtLevel.text = $"Lv.{playerProgress.Level}";
-        txtWave.text = $"波次 {wave} / {totalWaves}";
-        txtKillCount.text = $"击杀 {kills}";
-
-        OnHpChanged(playerStats.CurrentHp);
-        OnExpChanged(
-            playerProgress.CurrentExp,
-            playerProgress.ExpToNextLevel);
+        OnHpChanged(PlayerStats.Instance.CurrentHp);
+        OnExpChanged(PlayerLevel.Instance.CurrentExp, PlayerLevel.Instance.ExpToNextLevel);
 
         attributePanel.SetActive(false);
 
@@ -84,20 +61,18 @@ public class PlayerHUDPanel : BasePanel
         RefreshAttributes();
     }
 
-    protected override void OnHide()
+    protected override void OnClose()
     {
-        if (playerStats != null)
-            playerStats.HpChanged -= OnHpChanged;
-        if (playerProgress != null)
-        {
-            playerProgress.ExpChanged -= OnExpChanged;
-            playerProgress.LevelUp -= OnLevelUp;
-        }
-        if (sessionState != null)
-            sessionState.WaveStarted -= OnWaveStart;
+        PlayerStats.Instance.HpChanged -= OnHpChanged;
+        PlayerLevel.Instance.ExpChanged -= OnExpChanged;
+        PlayerLevel.Instance.LevelUp -= OnLevelUp;
+        if (WaveManager.Instance != null)
+            WaveManager.Instance.WaveStarted -= OnWaveStart;
+
         EventCenter.RemoveListener(GameEvents.EnemyDied, OnEnemyDied);
-        if (weaponLoadout != null)
-            weaponLoadout.Changed -= RefreshWeaponSlots;
+
+        if (WeaponManager.Instance != null)
+            WeaponManager.Instance.Changed -= RefreshWeaponSlots;
     }
 
     private void Update()
@@ -115,15 +90,14 @@ public class PlayerHUDPanel : BasePanel
 
     private void OnHpChanged(int currentHp)
     {
-        float hpRatio = Mathf.Clamp01((float)currentHp / playerStats.MaxHp);
-        imgHp.rectTransform.sizeDelta = new Vector2(
-            maxHpBarWidth * hpRatio,
-            imgHp.rectTransform.sizeDelta.y);
+        float hpRatio = Mathf.Clamp01((float)currentHp / PlayerStats.Instance.MaxHp);
+        imgHp.rectTransform.sizeDelta = new Vector2(maxHpBarWidth * hpRatio, imgHp.rectTransform.sizeDelta.y);
     }
 
     private void OnExpChanged(int currentExp, int expToNext)
     {
-        imgExp.rectTransform.sizeDelta = new Vector2(expToNext > 0 ? (float)currentExp / expToNext * 1500f : 1500f, imgExp.rectTransform.sizeDelta.y);
+        imgExp.rectTransform.sizeDelta =
+            new Vector2(expToNext > 0 ? (float)currentExp / expToNext * 1500f : 1500f, imgExp.rectTransform.sizeDelta.y);
     }
 
     private void OnLevelUp(int newLevel)
@@ -134,26 +108,21 @@ public class PlayerHUDPanel : BasePanel
 
     private void OnWaveStart(int wave)
     {
-        txtWave.text = $"波次 {wave} / {sessionState.TotalWaves}";
+        txtWave.text = $"波次 {wave} / {WaveManager.Instance.TotalWaves}";
     }
 
     private void OnEnemyDied()
     {
-        txtKillCount.text = $"击杀 {sessionState.TotalKills}";
+        txtKillCount.text = $"击杀 {WaveManager.Instance.TotalKills}";
     }
 
     public void RefreshWeaponSlots()
     {
-        if (weaponLoadout == null)
-            return;
-
-        System.Collections.Generic.IReadOnlyList<WeaponSlot> slots = weaponLoadout.Slots;
+        System.Collections.Generic.IReadOnlyList<WeaponSlot> slots = WeaponManager.Instance.Slots;
 
         for (int i = 0; i < 4; i++)
         {
-            bool hasWeapon = i < slots.Count
-                          && slots[i] != null
-                          && slots[i].weaponData != null;
+            bool hasWeapon = i < slots.Count && slots[i] != null && slots[i].weaponData != null;
 
             if (weaponIcons[i] != null)
             {
@@ -171,12 +140,12 @@ public class PlayerHUDPanel : BasePanel
 
     public void RefreshAttributes()
     {
-        txtArmor.text = $"护甲: {playerStats.TotalArmor}";
-        txtSpeed.text = $"移速: {playerStats.TotalSpeed:F1}";
-        float damageBonusPercent = (playerStats.TotalDamageBonus - 1f) * 100f;
+        txtArmor.text = $"护甲: {PlayerStats.Instance.TotalArmor}";
+        txtSpeed.text = $"移速: {PlayerStats.Instance.TotalSpeed:F1}";
+        float damageBonusPercent = (PlayerStats.Instance.TotalDamageBonus - 1f) * 100f;
         txtDamageBonus.text = $"伤害加成: +{damageBonusPercent:F0}%";
-        txtAttackRange.text = $"攻击范围: {playerStats.AttackRangeMulti:F1}";
-        txtPickupRange.text = $"拾取范围: {playerStats.TotalPickupRange:F1}";
+        txtAttackRange.text = $"攻击范围: {PlayerStats.Instance.AttackRangeMulti:F1}";
+        txtPickupRange.text = $"拾取范围: {PlayerStats.Instance.TotalPickupRange:F1}";
     }
 
     public void ToggleAttributePanel()
@@ -187,10 +156,5 @@ public class PlayerHUDPanel : BasePanel
             if (attributePanel.activeSelf)
                 RefreshAttributes();
         }
-    }
-
-    private void OnDestroy()
-    {
-        OnHide();
     }
 }

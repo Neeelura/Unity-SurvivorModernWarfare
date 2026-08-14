@@ -6,6 +6,7 @@
 /// </summary>
 public sealed class DropSystem
 {
+    private readonly PlayerController player;
     private readonly PoolManager objectPool;
 
     // 掉落物预制体
@@ -19,8 +20,10 @@ public sealed class DropSystem
     // 掉落散落半径
     public float dropRadius = 1f;
 
-    public DropSystem(PoolManager objectPool, GameObject expOrbSmallPrefab, GameObject expOrbLargePrefab, GameObject medkitPrefab)
+    public DropSystem(PlayerController player, PoolManager objectPool,
+        GameObject expOrbSmallPrefab, GameObject expOrbLargePrefab, GameObject medkitPrefab)
     {
+        this.player = player;
         this.objectPool = objectPool;
         this.expOrbSmallPrefab = expOrbSmallPrefab;
         this.expOrbLargePrefab = expOrbLargePrefab;
@@ -49,16 +52,7 @@ public sealed class DropSystem
 
         // 创建掉落物
         GameObject instance = SpawnDrop(experiencePrefab, dropPos);
-        if (instance == null)
-            return;
-
         ExpOrb experienceOrb = instance.GetComponent<ExpOrb>();
-        if (experienceOrb == null)
-        {
-            Debug.LogError($"[DropSystem] {experiencePrefab.name} 缺失", instance);
-            objectPool.Despawn(instance);
-            return;
-        }
 
         // 设置经验球实际经验
         experienceOrb.SetExperienceValue(experienceReward);
@@ -66,23 +60,9 @@ public sealed class DropSystem
 
     private GameObject SpawnDrop(GameObject prefab, Vector3 position)
     {
-        if (prefab == null)
-            return null;
-
         GameObject instance = objectPool.Spawn(prefab, position, Quaternion.identity);
-        if (instance == null)
-            return null;
-
         PickupBase pickup = instance.GetComponent<PickupBase>();
-        if (pickup == null)
-        {
-            Debug.LogError($"[DropSystem] {prefab.name} 掉落物缺失", instance);
-            objectPool.Despawn(instance);
-            return null;
-        }
-
-        // 为掉落物绑定对象池
-        pickup.BindPool(objectPool);
+        pickup.Init(player, objectPool);
         return instance;
     }
 }

@@ -129,7 +129,7 @@ public sealed class Boot : MonoBehaviour
         if (isLoadingScene) return;
 
         Time.timeScale = 1f;
-        UIManager.Instance.HideAllPanels();
+        UIManager.Instance.CloseAllPanels();
 
         StartCoroutine(LoadSceneRoutine(location));
     }

@@ -10,6 +10,10 @@ using UnityEngine.AI;
 /// </summary>
 public class EnemySpawner : MonoBehaviour
 {
+    private static EnemySpawner instance;
+
+    public static EnemySpawner Instance => instance;
+
     [Header("敌人生成配置")]
     [Tooltip("敌人生成位置距离玩家的最小距离")]
     public float spawnRadius = 15f;
@@ -29,39 +33,31 @@ public class EnemySpawner : MonoBehaviour
     // 内部状态
     private PlayerController player;
     private Transform playerTransform;
-    private WaveManager waveManager;
-    private DropSystem dropSpawner;
+    private DropSystem dropSystem;
     private PoolManager objectPool;
-    private bool isInit;
 
-    /// <summary>
-    /// 初始化
-    /// </summary>
-    public void Init(PlayerController player, WaveManager waveManager, DropSystem dropSpawner, PoolManager objectPool)
+    public void Init(PlayerController player, DropSystem dropSystem, PoolManager objectPool)
     {
-        if (isInit)
-            return;
-
-        if (player == null || waveManager == null || dropSpawner == null || objectPool == null)
-        {
-            Debug.LogError("[EnemySpawner] 相关组件或未初始化", this);
-            return;
-        }
-
         this.player = player;
         playerTransform = player.transform;
-        this.waveManager = waveManager;
-        this.dropSpawner = dropSpawner;
+        this.dropSystem = dropSystem;
         this.objectPool = objectPool;
 
-        waveManager.WaveStarted += OnWaveStart;
-        isInit = true;
+        WaveManager.Instance.WaveStarted += OnWaveStart;
+    }
+
+    private void Awake()
+    {
+        instance = this;
     }
 
     private void OnDestroy()
     {
-        if (isInit)
-            waveManager.WaveStarted -= OnWaveStart;
+        if (WaveManager.Instance != null)
+            WaveManager.Instance.WaveStarted -= OnWaveStart;
+
+        if (instance == this)
+            instance = null;
     }
 
     /// <summary>
@@ -70,7 +66,7 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private void OnWaveStart(int wave)
     {
-        StartCoroutine(SpawnWave(wave, waveManager.EnemiesToSpawn));
+        StartCoroutine(SpawnWave(wave, WaveManager.Instance.EnemiesToSpawn));
     }
 
     /// <summary>
@@ -79,13 +75,13 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private IEnumerator SpawnWave(int wave, int totalCount)
     {
-        float waveProgress = Mathf.InverseLerp(1f, waveManager.TotalWaves, wave);
+        float waveProgress = Mathf.InverseLerp(1f, WaveManager.Instance.TotalWaves, wave);
         float curSpawnInterval = Mathf.Lerp(spawnInterval, lateSpawnInterval, waveProgress);
         WaitForSeconds spawnWait = new WaitForSeconds(curSpawnInterval);
 
         for (int i = 0; i < totalCount; i++)
         {
-            if (waveManager.IsGameOver)
+            if (WaveManager.Instance.IsGameOver)
                 yield break;
 
             EnemyData data = SelectEnemyType(wave);
@@ -96,7 +92,7 @@ public class EnemySpawner : MonoBehaviour
             else
                 Debug.LogError($"[EnemySpawner] 波次 {wave} 第 {i + 1} 个敌人生成条件无效");
 
-            waveManager?.SpawnEnemyFinish(spawned);
+            WaveManager.Instance.SpawnEnemyFinish(spawned);
             yield return spawnWait;
         }
         Debug.Log($"[EnemySpawner] 波次 {wave} 敌人生成完毕，共 {totalCount} 个");
@@ -107,53 +103,40 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     private EnemyData SelectEnemyType(int wave)
     {
-        if (enemyTypes == null || enemyTypes.Count == 0)
-            return null;
-
         float totalWeight = 0f;
-        EnemyData firstAvailable = null;
-        EnemyData lastWeightedEnemy = null;
+        EnemyData enemyData = null;
 
         // 第一遍：计算当前波次可用敌人的总权重
-        for (int enemyIndex = 0; enemyIndex < enemyTypes.Count; enemyIndex++)
+        foreach (var data in enemyTypes)
         {
-            EnemyData data = enemyTypes[enemyIndex];
-
-            if (data == null || !data.IsAvailable(wave))
+            if (!data.IsAvailable(wave))
                 continue;
-
-            if (firstAvailable == null)
-                firstAvailable = data;
 
             if (data.spawnWeight <= 0f)
                 continue;
 
             totalWeight += data.spawnWeight;
-            lastWeightedEnemy = data;
         }
 
         float randomWeight = Random.Range(0f, totalWeight);
         float cumulativeWeight = 0f;
 
         // 第二遍：根据随机权重选择敌人
-        for (int enemyIndex = 0; enemyIndex < enemyTypes.Count; enemyIndex++)
+        foreach (var data in enemyTypes)
         {
-            EnemyData data = enemyTypes[enemyIndex];
-
-            if (data == null ||
-                !data.IsAvailable(wave) ||
-                data.spawnWeight <= 0f)
-            {
+            if (!data.IsAvailable(wave) || data.spawnWeight <= 0f)
                 continue;
-            }
 
             cumulativeWeight += data.spawnWeight;
 
             if (randomWeight < cumulativeWeight)
-                return data;
+            {
+                enemyData = data;
+                break;
+            }
         }
 
-        return lastWeightedEnemy;
+        return enemyData;
     }
 
     /// <summary>
@@ -168,15 +151,8 @@ public class EnemySpawner : MonoBehaviour
 
         EnemyController enemy = obj.GetComponent<EnemyController>();
 
-        // 从对象池取出敌人实例
-        if (enemy == null)
-        {
-            objectPool.Despawn(obj);
-            return false;
-        }
-
         // 初始化敌人属性
-        if (!enemy.Init(data, wave, player, dropSpawner, objectPool))
+        if (!enemy.Init(data, wave, player, dropSystem, objectPool))
         {
             objectPool.Despawn(obj);
             return false;
@@ -187,18 +163,16 @@ public class EnemySpawner : MonoBehaviour
 
     private bool TryGetSpawnPosition(out Vector3 position)
     {
-        if (playerTransform != null)
-        {
-            for (int i = 0; i < maxSpawnAttempts; i++)
-            {
-                Vector2 circle = Random.insideUnitCircle.normalized * spawnRadius;
-                Vector3 candidate = playerTransform.position + new Vector3(circle.x, 0f, circle.y);
 
-                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, navMeshSampleDist, NavMesh.AllAreas))
-                {
-                    position = hit.position;
-                    return true;
-                }
+        for (int i = 0; i < maxSpawnAttempts; i++)
+        {
+            Vector2 circle = Random.insideUnitCircle.normalized * spawnRadius;
+            Vector3 candidate = playerTransform.position + new Vector3(circle.x, 0f, circle.y);
+
+            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, navMeshSampleDist, NavMesh.AllAreas))
+            {
+                position = hit.position;
+                return true;
             }
         }
 

@@ -16,7 +16,7 @@ public class PausePanel : BasePanel
     {
         btnContinue.onClick.AddListener(() =>
         {
-            UIManager.Instance.HidePanel<PausePanel>();
+            UIManager.Instance.ClosePanel<PausePanel>();
             Time.timeScale = 1f;
         });
 
@@ -33,15 +33,13 @@ public class PausePanel : BasePanel
         });
     }
 
-    protected override void OnShow()
+    protected override void OnOpen()
     {
-        base.OnShow();
         Time.timeScale = 0f; // 暂停游戏
     }
 
-    protected override void OnHide()
+    protected override void OnClose()
     {
-        base.OnHide();
         Time.timeScale = 1f; // 恢复游戏
     }
 
@@ -49,7 +47,7 @@ public class PausePanel : BasePanel
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            UIManager.Instance.HidePanel<PausePanel>();
+            UIManager.Instance.ClosePanel<PausePanel>();
         }
     }
 }

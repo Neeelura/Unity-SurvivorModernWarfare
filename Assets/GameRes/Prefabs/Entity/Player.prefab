@@ -168,7 +168,7 @@ MonoBehaviour:
   baseSpeed: 5
   turnSpeed: 10
   basePickupRange: 2
-  baseAttackRange: 3
+  damageCooldown: 0.3
   critRate: 0.05
   critMultiplier: 1.5
   dagger: {fileID: 11400000, guid: 1e9b30e4b06bef34ea0fbd4dac81d0a3, type: 2}
@@ -189,6 +189,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f242946e75cfb9f458f3a83329a8b369, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  availableWeapons:
+  - {fileID: 11400000, guid: 1e9b30e4b06bef34ea0fbd4dac81d0a3, type: 2}
+  - {fileID: 11400000, guid: cc9fc8ea63df58a41ac6f53b4ce9c2ee, type: 2}
+  - {fileID: 11400000, guid: 53ed1a1f7e309bb46a6ff79b8d2db1d3, type: 2}
+  - {fileID: 11400000, guid: 92d8e70d4315aed4c946f5baf921a247, type: 2}
+  - {fileID: 11400000, guid: 0d6806a09af7784429448004d79f7239, type: 2}
+  - {fileID: 11400000, guid: 1fe417ff4e1a893469154aacae61105b, type: 2}
+  - {fileID: 11400000, guid: 7985da83af7d55e439713a9b8b30a2e7, type: 2}
   slots: []
   weaponModelParents:
   - {fileID: 2202626749755754231}

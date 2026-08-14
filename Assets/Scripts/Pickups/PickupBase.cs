@@ -15,30 +15,19 @@ public abstract class PickupBase : MonoBehaviour
     private bool isAttracted;
     private float spawnTime;
 
-    // 缓存的玩家引用
-    private static PlayerController cachedPlayer;
-    protected PlayerController player;
+    private PlayerController player;
     private PoolManager objectPool;
 
-    public void BindPool(PoolManager targetObjectPool)
+    public void Init(PlayerController player, PoolManager objectPool)
     {
-        objectPool = targetObjectPool ??
-            throw new System.ArgumentNullException(nameof(targetObjectPool));
+        this.player = player;
+        this.objectPool = objectPool;
     }
 
     private void OnEnable()
     {
         spawnTime = Time.time;
         isAttracted = false;
-
-        if (cachedPlayer == null)
-        {
-            GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
-            if (playerObject != null)
-                cachedPlayer = playerObject.GetComponent<PlayerController>();
-        }
-
-        player = cachedPlayer;
     }
 
     private void Update()
@@ -70,21 +59,7 @@ public abstract class PickupBase : MonoBehaviour
     {
         if (!other.CompareTag("Player")) return;
 
-        PlayerController collectingPlayer =
-            other.GetComponent<PlayerController>() ??
-            other.GetComponentInParent<PlayerController>();
-        if (collectingPlayer == null)
-            return;
-
-        if (objectPool == null)
-        {
-            Debug.LogError("[PickupBase] Object pool is not bound.", this);
-            return;
-        }
-
-        cachedPlayer = collectingPlayer;
-        player = collectingPlayer;
-        OnPickup(collectingPlayer);
+        OnPickup(player);
         objectPool.Despawn(gameObject);
     }
 

@@ -23,11 +23,6 @@ MonoBehaviour:
   bulletPrefab: {fileID: 100000, guid: d2ebaaae0aa415646bc505e660f18d93, type: 3}
   explosionPrefab: {fileID: 0}
   weaponModelPrefab: {fileID: 3633672731945089984, guid: 05ef49971290f1c449b1b0273549bba9, type: 3}
-  bonusArmor: 0
-  bonusSpeed: 0
-  bonusDamage: 0
-  bonusAttackRange: 0.15
-  bonusPickupRange: 0
   levelData:
   - damageMultiplier: 1
     frequencyMultiplier: 1

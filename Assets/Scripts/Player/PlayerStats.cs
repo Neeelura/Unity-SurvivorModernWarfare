@@ -6,17 +6,15 @@
 /// </summary>
 public class PlayerStats
 {
-    private static PlayerStats instance = new PlayerStats();
+    private static readonly PlayerStats instance = new PlayerStats();
     public static PlayerStats Instance => instance;
 
-    public int hp;                       // 当前生命值
+    private int hp;
     public int CurrentHp => hp;
     public int MaxHp { get; private set; }
     public event System.Action<int> HpChanged;
     private float baseSpeed;            // 基础移动速度
     private float basePickupRange;        // 基础拾取范围
-    private System.Collections.Generic.IReadOnlyList<WeaponSlot> weaponSlots = System.Array.Empty<WeaponSlot>();
-    private PlayerLevel playerLevel;
 
     private float critRate;             // 暴击率
     private float critMulti;            // 暴击伤害倍率
@@ -37,18 +35,8 @@ public class PlayerStats
 
     private PlayerStats() { }
 
-    public void Init(
-        PlayerController player,
-        System.Collections.Generic.IReadOnlyList<WeaponSlot> equippedSlots,
-        PlayerLevel targetPlayerProgress)
+    public void Init(PlayerController player)
     {
-        if (player == null || targetPlayerProgress == null)
-            throw new System.ArgumentNullException(
-                player == null ? nameof(player) : nameof(targetPlayerProgress));
-
-        if (playerLevel != null)
-            playerLevel.LevelUp -= OnLevelUp;
-
         // 初始化基础属性
         MaxHp = Mathf.Max(1, player.maxHp);
         hp = MaxHp;
@@ -56,10 +44,8 @@ public class PlayerStats
         basePickupRange = player.basePickupRange;
         critRate = player.critRate;
         critMulti = player.critMultiplier;
-        weaponSlots = equippedSlots ?? System.Array.Empty<WeaponSlot>();
-        playerLevel = targetPlayerProgress;
-        playerLevel.LevelUp -= OnLevelUp;
-        playerLevel.LevelUp += OnLevelUp;
+        PlayerLevel.Instance.LevelUp -= OnLevelUp;
+        PlayerLevel.Instance.LevelUp += OnLevelUp;
     }
 
     /// <summary>
@@ -75,27 +61,20 @@ public class PlayerStats
     /// </summary>
     public void Recalculate()
     {
-        if (playerLevel == null)
-            return;
-
         PlayerStatResult result = PlayerStatCalculator.Calculate(
-            baseSpeed,
-            basePickupRange,
-            playerLevel.Level,
-            weaponSlots);
+            baseSpeed, basePickupRange, PlayerLevel.Instance.Level, WeaponManager.Instance.Slots);
 
         TotalArmor = result.Armor;
         TotalSpeed = result.Speed;
-        TotalDamageBonus = result.DamageMultiplier;
-        AttackRangeMulti = result.AttackRangeMultiplier;
+        TotalDamageBonus = result.DamageMulti;
+        AttackRangeMulti = result.AttackRangeMulti;
         TotalPickupRange = result.PickupRange;
     }
 
     public int ApplyDamage(int damage)
     {
         int safeDamage = Mathf.Max(0, damage);
-        int actualDamage = Mathf.RoundToInt(
-            safeDamage * (100f / (100f + TotalArmor)));
+        int actualDamage = Mathf.RoundToInt(safeDamage * (100f / (100f + TotalArmor)));
 
         hp = Mathf.Max(0, hp - actualDamage);
         HpChanged?.Invoke(hp);

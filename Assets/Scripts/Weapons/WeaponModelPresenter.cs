@@ -31,25 +31,8 @@ public sealed class WeaponModelPresenter
             modelInstances[slotIndex] = null;
         }
 
-        if (modelParents == null ||
-            slotIndex >= modelParents.Length ||
-            modelParents[slotIndex] == null)
-        {
-            Debug.LogWarning($"[WeaponManager] 槽位 {slotIndex} 的挂载点未配置，跳过模型实例化");
-            return;
-        }
-
         WeaponSlot slot = slots[slotIndex];
-        if (slot == null ||
-            slot.weaponData == null ||
-            slot.weaponData.weaponModelPrefab == null)
-        {
-            return;
-        }
-
-        GameObject model = Object.Instantiate(
-            slot.weaponData.weaponModelPrefab,
-            modelParents[slotIndex]);
+        GameObject model = Object.Instantiate(slot.weaponData.weaponModelPrefab, modelParents[slotIndex]);
         model.transform.localPosition = Vector3.zero;
         modelInstances[slotIndex] = model;
     }

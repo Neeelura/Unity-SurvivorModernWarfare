@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using YooAsset;
 
@@ -41,7 +39,6 @@ public class UIManager : MonoBehaviour
 
     private void Awake()
     {
-        instance = this;
         package = YooAssets.GetPackage(PackageName);
         canvasTrans = transform;
         DamagePopup = GetComponent<DamagePopup>();
@@ -51,10 +48,12 @@ public class UIManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        foreach (BasePanel panel in panelDic.Values)
+            panel.Close();
+
         foreach (var handle in panelHandleDic.Values)
-        {
             handle.Release();
-        }
+
         canvasHandle?.Release();
 
         if (instance == this)
@@ -62,16 +61,13 @@ public class UIManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 面板显示
+    /// 打开面板
     /// </summary>
     public T ShowPanel<T>() where T : BasePanel
     {
         string panelName = typeof(T).Name;
-        if (panelDic.ContainsKey(panelName))
-        {
-            panelDic[panelName].Show();
-            return panelDic[panelName] as T;
-        }
+        if (panelDic.TryGetValue(panelName, out BasePanel existingPanel))
+            return existingPanel as T;
 
         string location = $"UI_{panelName}";
         AssetHandle handle = package.LoadAssetSync<GameObject>(location);
@@ -83,32 +79,31 @@ public class UIManager : MonoBehaviour
 
 
         panel.Init();
-        panel.Show();
+        panel.Open();
         return panel;
     }
 
     /// <summary>
-    /// 隐藏面板
+    /// 关闭并释放面板
     /// </summary>
-    public void HidePanel<T>() where T : BasePanel
+    public void ClosePanel<T>() where T : BasePanel
     {
         string panelName = typeof(T).Name;
-        if (panelDic.ContainsKey(panelName))
-        {
-            panelDic[panelName].Hide();
-            Destroy(panelDic[panelName].gameObject);
+        if (!panelDic.TryGetValue(panelName, out BasePanel panel))
+            return;
 
-            panelDic.Remove(panelName);
-            panelHandleDic[panelName].Release();
-            panelHandleDic.Remove(panelName);
-        }
+        panel.Close();
+        Destroy(panel.gameObject);
+        panelHandleDic[panelName].Release();
+        panelDic.Remove(panelName);
+        panelHandleDic.Remove(panelName);
     }
 
-    public void HideAllPanels()
+    public void CloseAllPanels()
     {
         foreach (BasePanel panel in panelDic.Values)
         {
-            panel.Hide();
+            panel.Close();
             Destroy(panel.gameObject);
         }
         foreach (AssetHandle handle in panelHandleDic.Values)

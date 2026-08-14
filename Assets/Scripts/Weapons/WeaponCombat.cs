@@ -7,17 +7,15 @@ using UnityEngine;
 public sealed class WeaponCombat
 {
     private readonly PlayerController player;
-    private readonly PlayerStats playerStats;
-    private readonly CombatFeedback combatFeedback;
+    private readonly DamagePopup damagePopup;
+    private readonly WeaponVFX weaponVFX;
     private readonly Collider[] hitResults = new Collider[20];
 
-    public WeaponCombat(PlayerController player, PlayerStats playerStats, CombatFeedback combatFeedback)
+    public WeaponCombat(PlayerController player, DamagePopup damagePopup, WeaponVFX weaponVFX)
     {
-        this.player = player ?? throw new System.ArgumentNullException(nameof(player));
-        this.playerStats = playerStats ??
-            throw new System.ArgumentNullException(nameof(playerStats));
-        this.combatFeedback = combatFeedback ??
-            throw new System.ArgumentNullException(nameof(combatFeedback));
+        this.player = player;
+        this.damagePopup = damagePopup;
+        this.weaponVFX = weaponVFX;
     }
 
     /// <summary>
@@ -28,8 +26,6 @@ public sealed class WeaponCombat
         for (int i = 0; i < slots.Count; i++)
         {
             WeaponSlot slot = slots[i];
-            if (slot == null || slot.weaponData == null)
-                continue;
 
             slot.cooldownTimer -= deltaTime;
 
@@ -45,7 +41,7 @@ public sealed class WeaponCombat
     {
         WeaponData weapon = slot.weaponData;
         // 计算武器范围
-        float effectiveRange = playerStats.CalculateAttackRange(weapon.attackRange);
+        float effectiveRange = PlayerStats.Instance.CalculateAttackRange(weapon.attackRange);
         // 寻找范围内最近目标
         Transform nearestEnemy = FindNearestEnemy(effectiveRange);
 
@@ -78,7 +74,7 @@ public sealed class WeaponCombat
     // 计算最终伤害
     private int CalculateFinalDamage(WeaponSlot slot, out bool isCritical)
     {
-        return playerStats.CalculateDamage(slot.GetBaseDamage(), out isCritical);
+        return PlayerStats.Instance.CalculateDamage(slot.GetBaseDamage(), out isCritical);
     }
 
     /// <summary>
@@ -89,8 +85,8 @@ public sealed class WeaponCombat
         int damage = CalculateFinalDamage(slot, out bool isCritical);
         IDamageable damageable = target.GetComponent<IDamageable>();
         damageable?.TakeDamage(damage, target.position);
-        combatFeedback.ShowDamage(target.position, damage, isCritical);
-        combatFeedback.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, target.position);
+        damagePopup.ShowDamage(target.position, damage, isCritical);
+        weaponVFX.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, target.position);
     }
 
     /// <summary>
@@ -131,8 +127,8 @@ public sealed class WeaponCombat
         for (int i = 0; i < penetrated.Count; i++)
         {
             penetrated[i].damageable.TakeDamage(damage, penetrated[i].position);
-            combatFeedback.ShowDamage(penetrated[i].position, damage, isCritical);
-            combatFeedback.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, penetrated[i].position);
+            damagePopup.ShowDamage(penetrated[i].position, damage, isCritical);
+            weaponVFX.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, penetrated[i].position);
         }
     }
 
@@ -161,7 +157,7 @@ public sealed class WeaponCombat
 
             Vector3 position = hitResults[i].transform.position;
             damageable.TakeDamage(damage, position);
-            combatFeedback.ShowDamage(position, damage, isCritical);
+            damagePopup.ShowDamage(position, damage, isCritical);
             hitPositions.Add(position);
         }
 
@@ -176,12 +172,11 @@ public sealed class WeaponCombat
             else
             {
                 Vector3 randomDirection =
-                    Quaternion.Euler(0, Random.Range(-30f, 30f), 0) *
-                    player.transform.forward;
+                    Quaternion.Euler(0, Random.Range(-30f, 30f), 0) * player.transform.forward;
                 target = player.transform.position + randomDirection * effectiveRange;
             }
 
-            combatFeedback.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, target);
+            weaponVFX.FireBullet(slot.weaponData.bulletPrefab, player.transform.position, target);
         }
     }
 
@@ -204,10 +199,10 @@ public sealed class WeaponCombat
         {
             IDamageable damageable = hitResults[i].GetComponent<IDamageable>();
             damageable?.TakeDamage(damage, hitResults[i].transform.position);
-            combatFeedback.ShowDamage(hitResults[i].transform.position, damage, isCritical);
+            damagePopup.ShowDamage(hitResults[i].transform.position, damage, isCritical);
         }
 
-        combatFeedback.FireRocket(
+        weaponVFX.FireRocket(
             slot.weaponData.bulletPrefab,
             slot.weaponData.explosionPrefab,
             player.transform.position,
@@ -222,9 +217,9 @@ public sealed class WeaponCombat
         int damage = CalculateFinalDamage(slot, out bool isCritical);
         IDamageable damageable = target.GetComponent<IDamageable>();
         damageable?.TakeDamage(damage, target.position);
-        combatFeedback.ShowDamage(target.position, damage, isCritical);
+        damagePopup.ShowDamage(target.position, damage, isCritical);
 
-        combatFeedback.FireFlame(slot.weaponData.bulletPrefab, player.transform.position, target.position);
+        weaponVFX.FireFlame(slot.weaponData.bulletPrefab, player.transform.position, target.position);
 
         EnemyController enemy = target.GetComponent<EnemyController>();
         if (enemy != null)
@@ -247,11 +242,9 @@ public sealed class WeaponCombat
 
         for (int i = 0; i < hitCount; i++)
         {
-            float sqrDistance =
-                (hitResults[i].transform.position - player.transform.position).sqrMagnitude;
+            float sqrDistance = (hitResults[i].transform.position - player.transform.position).sqrMagnitude;
 
-            if (sqrDistance >= minimumSqrDistance)
-                continue;
+            if (sqrDistance >= minimumSqrDistance)  continue;
 
             minimumSqrDistance = sqrDistance;
             nearestEnemy = hitResults[i].transform;

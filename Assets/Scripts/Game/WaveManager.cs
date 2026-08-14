@@ -7,15 +7,14 @@ using UnityEngine;
 /// </summary>
 public class WaveManager : MonoBehaviour
 {
+    private static WaveManager instance;
+
+    public static WaveManager Instance => instance;
 
     [Header("波次配置")]
     public int totalWaves = 25;          // 总波次数
     public float waveDelay = 5f;         // 波次间准备时间
     public float startDelay = 3f;        // 游戏开始到第一波的延迟
-
-    [Header("敌人数量额外倍率")]
-    [Range(0.5f, 3f)]
-    public float enemyCountMulti = 1f;
 
     // 当前状态
     public int CurrentWave { get; private set; } = 0;   // 当前波次
@@ -23,46 +22,27 @@ public class WaveManager : MonoBehaviour
     public int EnemiesSpawned { get; private set; } = 0; // 已生成敌人数量
     public int EnemiesToSpawn { get; private set; } = 0; // 本波需要生成的敌人总数
     public int TotalKills { get; private set; } = 0;       // 累计击杀数
-    public bool IsWaveActive { get; private set; } = false; // 波次进行中
     public bool IsGameOver { get; private set; } = false;   // 游戏是否结束
     public int TotalWaves => totalWaves;
 
     public event System.Action<int> WaveStarted;
 
-    private WeaponManager weaponManager;
-    private PlayerLevel playerLevel;
-    private PlayerStats playerStats;
-    private bool isInit;
-
-
-    /// <summary>
-    /// 初始化
-    /// </summary>
-    public void Init(WeaponManager weaponManager, PlayerLevel playerLevel, PlayerStats playerStats)
+    private void Awake()
     {
-        if (isInit) return;
-
-        if (weaponManager == null || playerLevel == null || playerStats == null)
-        {
-            Debug.LogError("[WaveManager] 相关组件或未初始化", this);
-            return;
-        }
-
-        this.weaponManager = weaponManager;
-        this.playerLevel = playerLevel;
-        this.playerStats = playerStats;
+        instance = this;
         EventCenter.AddListener(GameEvents.EnemyDied, OnEnemyDied);
-        isInit = true;
+    }
+
+    private void OnDestroy()
+    {
+        EventCenter.RemoveListener(GameEvents.EnemyDied, OnEnemyDied);
+
+        if (instance == this)
+            instance = null;
     }
 
     public void BeginSession()
     {
-        if (!isInit)
-        {
-            Debug.LogError("[WaveManager] 尚未初始化", this);
-            return;
-        }
-
         bool continueMode = SaveSystem.IsContinueMode;
         SaveSystem.IsContinueMode = false;
 
@@ -73,29 +53,20 @@ public class WaveManager : MonoBehaviour
             StartGame();
     }
 
-    private void OnDestroy()
-    {
-        if (isInit)
-            EventCenter.RemoveListener(GameEvents.EnemyDied, OnEnemyDied);
-    }
-
 
     /// <summary>
     /// 开始新游戏，启动第一波
     /// </summary>
     public void StartGame()
     {
-        // 如果当前波次正在进行则返回
-        if (IsWaveActive) return;
-
         // 重置刷新相关数据
-        playerLevel.ResetProgress();
+        PlayerLevel.Instance.ResetProgress();
 
         IsGameOver = false;
         CurrentWave = 0;
         TotalKills = 0;
 
-        playerStats.Recalculate();
+        PlayerStats.Instance.Recalculate();
 
         UIManager.Instance.ShowPanel<PlayerHUDPanel>();
 
@@ -109,19 +80,17 @@ public class WaveManager : MonoBehaviour
     /// </summary>
     public void ContinueGame()
     {
-        if (IsWaveActive) return;
-
         SaveData data = SaveSystem.Load();
         if (!data.CanContinue) return;
 
         // 恢复玩家等级与经验
-        playerLevel.RestoreProgress(data.playerLevel, data.playerExp);
+        PlayerLevel.Instance.RestoreProgress(data.playerLevel, data.playerExp);
 
         // 恢复武器槽位
-        weaponManager.RestoreSlots(data.weaponSlots);
+        WeaponManager.Instance.RestoreSlots(data.weaponSlots);
 
         // 重算属性
-        playerStats.Recalculate();
+        PlayerStats.Instance.Recalculate();
 
         IsGameOver = false;
         CurrentWave = data.resumeWave;
@@ -148,10 +117,9 @@ public class WaveManager : MonoBehaviour
             if (IsGameOver) yield break;
 
             CurrentWave = wave;
-            IsWaveActive = true;
 
             // 计算本波敌人数量
-            EnemiesToSpawn = GetEnemyCount(wave);
+            EnemiesToSpawn = 25 + wave * 8 + (int)(wave * wave * 0.5f);
             EnemiesSpawned = 0;
             EnemiesAlive = 0;
 
@@ -165,9 +133,6 @@ public class WaveManager : MonoBehaviour
                 yield return null;
             }
 
-            // 波次结束
-            IsWaveActive = false;
-
             Debug.Log($"[WaveManager] 波次 {wave}/{totalWaves} 结束");
 
             // 最后一波结束后不再等待
@@ -180,12 +145,10 @@ public class WaveManager : MonoBehaviour
             }
 
             // 每波结束自动存档
-            SaveSystem.SaveRuntimeState(
-                wave + 1,
-                TotalKills,
-                playerLevel.Level,
-                playerLevel.CurrentExp,
-                weaponManager.Slots);
+            SaveSystem.SaveRuntimeState(wave + 1, TotalKills,
+                PlayerLevel.Instance.Level,
+                PlayerLevel.Instance.CurrentExp,
+                WeaponManager.Instance.Slots);
 
             // 下一波之前的等待时间
             yield return new WaitForSeconds(waveDelay);
@@ -198,10 +161,7 @@ public class WaveManager : MonoBehaviour
     public void SpawnEnemyFinish(bool spawned)
     {
         EnemiesSpawned++;
-        if (spawned)
-        {
-            EnemiesAlive++;
-        }
+        if (spawned)    EnemiesAlive++;
     }
 
     /// <summary>
@@ -222,20 +182,9 @@ public class WaveManager : MonoBehaviour
         if (IsGameOver) return;
 
         IsGameOver = true;
-        IsWaveActive = false;
 
         SaveSystem.ClearRuntimeState();
 
         UIManager.Instance.ShowPanel<ResultPanel>();
-    }
-
-    /// <summary>
-    /// 计算指定波次的敌人总数
-    /// </summary>
-    public int GetEnemyCount(int wave)
-    {
-        int count = 25 + wave * 8 + (int)(wave * wave * 0.5f);
-        count = Mathf.RoundToInt(count * enemyCountMulti);
-        return Mathf.Max(count, 1);  // 至少 1 个敌人
     }
 }

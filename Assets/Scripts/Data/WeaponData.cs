@@ -57,6 +57,8 @@ public struct WeaponLevelData
 [CreateAssetMenu(fileName = "NewWeapon", menuName = "Data/Weapon")]
 public class WeaponData : ScriptableObject
 {
+    public const int MaxLevel = 5;
+
     [Header("基础信息")]
     public string weaponName;         // 武器名称
     public WeaponType weaponType;     // 武器类型
@@ -78,15 +80,8 @@ public class WeaponData : ScriptableObject
     public GameObject explosionPrefab;      // 爆炸预制体（火箭筒击中后使用）
     public GameObject weaponModelPrefab;    // 武器模型预制体
 
-    [Header("默认属性加成")]
-    public int bonusArmor;            // 护甲加成
-    public float bonusSpeed;          // 移动速度加成
-    public float bonusDamage;         // 伤害加成
-    public float bonusAttackRange;    // 攻击范围加成
-    public float bonusPickupRange;    // 拾取范围加成
-
     [Header("等级数据 (1~5 级)")]
-    [Tooltip("按等级配置伤害倍率/频率倍率/属性加成，长度应为 5。留空则使用上方默认值")]
+    [Tooltip("按等级配置伤害倍率/频率倍率/属性加成，长度应为 5")]
     public WeaponLevelData[] levelData;
 
 
@@ -95,22 +90,15 @@ public class WeaponData : ScriptableObject
     /// </summary>
     public WeaponLevelData GetLevelData(int level)
     {
-        int index = Mathf.Clamp(level, 1, 5) - 1;
+        int index = Mathf.Clamp(level, 1, MaxLevel) - 1;
 
         if (levelData != null && index < levelData.Length)
-        {
             return levelData[index];
-        }
 
         return new WeaponLevelData
         {
             damageMultiplier = 1f,
             frequencyMultiplier = 1f,
-            bonusArmor = bonusArmor,
-            bonusSpeed = bonusSpeed,
-            bonusDamage = bonusDamage,
-            bonusAttackRange = bonusAttackRange,
-            bonusPickupRange = bonusPickupRange,
         };
     }
 }

@@ -18,13 +18,9 @@ MonoBehaviour:
   effectParam: 0
   baseDamage: 20
   attackRange: 2
-  attackDuration: 0
   attackInterval: 0
   icon: {fileID: 0}
-  hitEffectPrefab: {fileID: 0}
+  bulletPrefab: {fileID: 0}
+  explosionPrefab: {fileID: 0}
   weaponModelPrefab: {fileID: 0}
-  bonusArmor: 0
-  bonusSpeed: 0
-  bonusDamage: 0
-  bonusAttackRange: 0
-  bonusPickupRange: 0
+  levelData: []

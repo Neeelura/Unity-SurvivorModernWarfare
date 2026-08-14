@@ -17,10 +17,9 @@ public class EnemyController : MonoBehaviour, IDamageable
 
     [HideInInspector] public float despawnTimer;    // 死亡后计时器
     [HideInInspector] public PlayerController player;
-    [HideInInspector] public Vector3 spawnPoint;
     [HideInInspector] public EnemyAnimController animController;
 
-    private DropSystem dropSpawner;
+    private DropSystem dropSystem;
     private PoolManager objectPool;
     private int expReward;
 
@@ -90,13 +89,10 @@ public class EnemyController : MonoBehaviour, IDamageable
     /// <summary>
     /// 初始化/重置敌人属性
     /// </summary>
-    public bool Init(EnemyData data, int wave, PlayerController player, DropSystem dropSpawner, PoolManager objectPool)
+    public bool Init(EnemyData data, int wave, PlayerController player, DropSystem dropSystem, PoolManager objectPool)
     {
-        if (data == null || player == null || dropSpawner == null || objectPool == null)
-            return false;
-
         this.player = player;
-        this.dropSpawner = dropSpawner;
+        this.dropSystem = dropSystem;
         this.objectPool = objectPool;
 
         // 应用波次成长后的属性
@@ -110,8 +106,6 @@ public class EnemyController : MonoBehaviour, IDamageable
 
         dotTimer = 0f;
         dotTickTimer = 0f;
-        spawnPoint = transform.position;
-
         // 配置 NavMeshAgent
         agent.speed = data.GetSpeed(wave);
 
@@ -152,7 +146,7 @@ public class EnemyController : MonoBehaviour, IDamageable
         dotTimer = 0f;
 
         // 生成掉落物
-        dropSpawner.SpawnDrops(transform.position, expReward);
+        dropSystem.SpawnDrops(transform.position, expReward);
 
         objectPool.Despawn(gameObject);
 
@@ -185,12 +179,8 @@ public class EnemyController : MonoBehaviour, IDamageable
         currentHp -= damage;
 
         if (currentHp <= 0)
-        {
             FSM.TryChangeState(deadState);
-        }
         else
-        {
             FSM.TryChangeState(hitState);
-        }
     }
 }

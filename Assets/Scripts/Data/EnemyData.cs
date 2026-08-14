@@ -1,17 +1,6 @@
 ﻿using UnityEngine;
 
 /// <summary>
-/// 敌人类型枚举
-/// 3种敌人类型对应不同的属性
-/// </summary>
-public enum EnemyType
-{
-    Wanderer,   // 游荡者：低血量，慢速，低伤害
-    Runner,     // 奔跑者：低血量，快速，中伤害
-    Brute,      // 壮汉：高血量，慢速，高伤害
-}
-
-/// <summary>
 /// 敌人数据配置
 /// 定义一种敌人类型的全部静态配置
 /// </summary>
@@ -19,8 +8,6 @@ public enum EnemyType
 public class EnemyData : ScriptableObject
 {
     [Header("基础信息")]
-    public string enemyName;         // 敌人名称
-    public EnemyType enemyType;      // 敌人类型
     public GameObject prefab;        // 敌人预制体
 
     [Header("基础属性")]
@@ -29,8 +16,6 @@ public class EnemyData : ScriptableObject
     public int baseDamage = 20;         // 基础攻击伤害
     public float attackRange = 2f;      // 攻击范围
     public float attackCooldown = 1.5f; // 攻击冷却
-    public float chaseRange = 10f;      // 追逐范围
-    public float patrolRadius = 5f;     // 巡逻半径
 
     [Header("掉落奖励")]
     [Min(0)]

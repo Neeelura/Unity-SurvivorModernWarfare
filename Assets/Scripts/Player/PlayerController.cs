@@ -10,11 +10,9 @@ public class PlayerController : MonoBehaviour, IDamageable
     public float baseSpeed = 5f;            // 基础移动速度
     public float turnSpeed = 10f;           // 转向速度
     public float basePickupRange = 2f;      // 基础拾取范围
-    public float baseAttackRange = 3f;      // 基础攻击索敌范围
 
     [Header("受伤保护")]
-    [Min(0f)]
-    public float damageCooldown = 0.3f;     // 避免密集敌人在同一帧叠加伤害
+    public float damageCooldown = 0.2f;     // 避免密集敌人在同一帧叠加伤害
 
     [Header("暴击属性")]
     [Range(0f, 1f)]
@@ -29,13 +27,9 @@ public class PlayerController : MonoBehaviour, IDamageable
     private Camera mainCamera;              // 主摄像机引用
     private bool isDead;                    // 防止死亡逻辑重复触发
     private float nextDamageTime;
-    private WaveManager waveManager;
-    private PlayerLevel playerLevel;
-    private PlayerStats playerStats;
-    private CombatFeedback combatFeedback;
     [HideInInspector] public PlayerAnimController animController;   // 动画控制器引用
 
-    public float PickupRange => playerStats?.TotalPickupRange ?? basePickupRange;
+    public float PickupRange => PlayerStats.Instance.TotalPickupRange;
 
     // 伤害判定缓存
     private Collider[] hitResults = new Collider[10];
@@ -74,28 +68,14 @@ public class PlayerController : MonoBehaviour, IDamageable
         FSM.Update();
     }
 
-    public void Init(WaveManager waveManager, PlayerLevel playerLevel, PlayerStats playerStats, CombatFeedback combatFeedback)
-    {
-        if (waveManager == null || playerLevel == null || playerStats == null || combatFeedback == null)
-        {
-            Debug.LogError("[PlayerController] 相关组件或未初始化", this);
-            return;
-        }
-
-        this.waveManager = waveManager;
-        this.playerLevel = playerLevel;
-        this.playerStats = playerStats;
-        this.combatFeedback = combatFeedback;
-    }
-
     public void GainExp(int amount)
     {
-        playerLevel?.GainExp(amount);
+        PlayerLevel.Instance.GainExp(amount);
     }
 
     public void Heal(int amount)
     {
-        playerStats?.Heal(amount);
+        PlayerStats.Instance.Heal(amount);
     }
 
     /// <summary>
@@ -106,8 +86,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         // 计算世界坐标系下的移动方向
         Vector3 worldMoveDir = new Vector3(h, 0, v);
 
-        float moveSpeed = playerStats?.TotalSpeed ?? baseSpeed;
-        controller.Move((worldMoveDir.normalized * moveSpeed + Physics.gravity) * Time.deltaTime);
+        controller.Move((worldMoveDir.normalized * PlayerStats.Instance.TotalSpeed + Physics.gravity) * Time.deltaTime);
     }
 
     /// <summary>
@@ -145,7 +124,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         // 在攻击点周围球体范围内检测敌人
         int hitCount = Physics.OverlapSphereNonAlloc(
             attackPoint.position,      // 检测中心
-            playerStats.CalculateAttackRange(dagger.attackRange),        // 检测半径
+            PlayerStats.Instance.CalculateAttackRange(dagger.attackRange),        // 检测半径
             hitResults,                // 结果缓存数组
             enemyLayers                // 只检测敌人层
         );
@@ -159,11 +138,11 @@ public class PlayerController : MonoBehaviour, IDamageable
                 int finalDamage;
                 bool isCritical = false;
 
-                finalDamage = playerStats.CalculateDamage(dagger.baseDamage, out isCritical);
+                finalDamage = PlayerStats.Instance.CalculateDamage(dagger.baseDamage, out isCritical);
 
                 Vector3 hitPos = hitResults[i].transform.position;
                 target.TakeDamage(finalDamage, hitPos);
-                combatFeedback.ShowDamage(hitPos, finalDamage, isCritical);
+                UIManager.Instance.DamagePopup.ShowDamage(hitPos, finalDamage, isCritical);
             }
         }
     }
@@ -180,7 +159,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         nextDamageTime = Time.time + damageCooldown;
 
         // 检查是否死亡
-        if (playerStats.ApplyDamage(damage) == 0)
+        if (PlayerStats.Instance.ApplyDamage(damage) == 0)
         {
             isDead = true;
             DoDie();
@@ -193,6 +172,6 @@ public class PlayerController : MonoBehaviour, IDamageable
     public void DoDie()
     {
         // 通知波次系统
-        waveManager?.StopGame();
+        WaveManager.Instance.StopGame();
     }
 }

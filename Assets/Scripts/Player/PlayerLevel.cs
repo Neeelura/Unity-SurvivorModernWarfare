@@ -5,12 +5,12 @@
 /// </summary>
 public class PlayerLevel
 {
-    private static  PlayerLevel instance = new PlayerLevel();
+    private static PlayerLevel instance = new PlayerLevel();
     public static PlayerLevel Instance => instance;
 
-    public int level = 1;               // 当前等级
-    public int currentExp;              // 当前经验值
-    public int expToNextLevel;          // 升到下一级所需的总经验
+    private int level = 1;
+    private int currentExp;
+    private int expToNextLevel;
 
     public int Level => level;
     public int CurrentExp => currentExp;
@@ -81,9 +81,9 @@ public class PlayerLevel
     /// </summary>
     public void RestoreProgress(int savedLevel, int savedExp)
     {
-        level = Mathf.Max(1, savedLevel);
+        level = savedLevel;
         expToNextLevel = CalculateExpRequired(level);
-        currentExp = Mathf.Clamp(savedExp, 0, expToNextLevel - 1);
+        currentExp = savedExp;
 
         LevelUp?.Invoke(level);
         ExpChanged?.Invoke(currentExp, expToNextLevel);

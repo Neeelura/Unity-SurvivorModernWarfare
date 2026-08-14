@@ -7,35 +7,35 @@ public abstract class BasePanel : MonoBehaviour
 {
     /// <summary>
     /// 面板初始化
-    /// 由 UIManager 在 Instantiate 后、Show() 前调用，只执行一次
+    /// 由 UIManager 在实例化后、Open() 前调用，只执行一次
     /// </summary>
     public abstract void Init();
 
     /// <summary>
-    /// 显示面板
+    /// 打开面板
     /// </summary>
-    public virtual void Show()
+    public virtual void Open()
     {
         gameObject.SetActive(true);
-        OnShow();
+        OnOpen();
     }
 
     /// <summary>
-    /// 隐藏面板
+    /// 关闭面板
     /// </summary>
-    public virtual void Hide()
+    public virtual void Close()
     {
-        OnHide();
+        OnClose();
         gameObject.SetActive(false);
     }
 
     /// <summary>
-    /// 面板显示时调用（子类在此注册事件、刷新数据）
+    /// 面板打开时调用
     /// </summary>
-    protected virtual void OnShow() { }
+    protected virtual void OnOpen() { }
 
     /// <summary>
-    /// 面板隐藏时调用（子类在此注销事件）
+    /// 面板关闭时调用
     /// </summary>
-    protected virtual void OnHide() { }
+    protected virtual void OnClose() { }
 }

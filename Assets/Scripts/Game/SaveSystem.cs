@@ -27,8 +27,9 @@ public static class SaveSystem
             string json = File.ReadAllText(FilePath);
             return JsonUtility.FromJson<SaveData>(json) ?? new SaveData();
         }
-        catch
+        catch (System.Exception exception)
         {
+            Debug.LogWarning($"[SaveSystem] 存档读取失败，使用空存档: {exception.Message}");
             return new SaveData();
         }
     }
