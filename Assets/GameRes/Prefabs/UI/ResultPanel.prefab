@@ -236,7 +236,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6CE2\u6B21 2511111"
+  m_Text: "\u6CE2\u6B21 2511"
 --- !u!1 &1682786863233452497
 GameObject:
   m_ObjectHideFlags: 0
@@ -315,7 +315,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6CE2\u6B21 2511111"
+  m_Text: "\u6CE2\u6B21 2511"
 --- !u!1 &1840249024128560773
 GameObject:
   m_ObjectHideFlags: 0
@@ -515,7 +515,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6CE2\u6B21 2511111"
+  m_Text: "\u6CE2\u6B21 2511"
 --- !u!1 &2431976202260974530
 GameObject:
   m_ObjectHideFlags: 0
@@ -594,7 +594,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6CE2\u6B21 2511111"
+  m_Text: "\u6CE2\u6B21 2511"
 --- !u!1 &2649718238982315071
 GameObject:
   m_ObjectHideFlags: 0
@@ -673,7 +673,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6CE2\u6B21 2511111"
+  m_Text: "\u6CE2\u6B21 251"
 --- !u!1 &4544984512651497850
 GameObject:
   m_ObjectHideFlags: 0
@@ -977,7 +977,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6CE2\u6B21 2511111"
+  m_Text: "\u6CE2\u6B21 251"
 --- !u!1 &9190354101040183464
 GameObject:
   m_ObjectHideFlags: 0

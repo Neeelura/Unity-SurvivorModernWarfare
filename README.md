@@ -9,13 +9,12 @@
 | 项目 | 当前配置 |
 |------|----------|
 | Unity | 2022.3.62f3 |
-| 目标平台 | Windows PC (`StandaloneWindows64`) |
+| 目标平台 | Windows PC|
 | 渲染管线 | Built-in Render Pipeline |
 | 编程语言 | C# |
 | UI | UGUI |
-| 资源管理 | YooAsset 3.0.5 |
-| 热更新 | HybridCLR |
-| 输入 | Legacy Input Manager |
+| 资源管理 | YooAsset|
+| 热更新 | HybridCLR + YooAsset|
 | AI | NavMesh / NavMeshAgent |
 | 数据 | ScriptableObject |
 
@@ -126,6 +125,66 @@ UI_DamagePopup
 - 本地热更新链路：BootScene → GamePackage → HotUpdate.dll → 反射入口 → 资源场景。
 - Windows IL2CPP 所需的 AOT 补充元数据链路。
 
+## 热更新架构
+
+本项目只负责本地热更新加载，不负责网络通信、CDN、下载 UI 或更新器。进行热更新需要把新的 `GamePackage` 文件放到 Player 的本地目录。
+
+运行时分层如下：
+
+```text
+Windows Player
+  ├─ GameAOT（随 Player 固定的 AOT 代码）
+  │   └─ Boot / YooAsset 初始化 / AOT 元数据加载
+  └─ GamePackage（本地可替换）
+      ├─ Code_HotUpdate.dll
+      ├─ Code_mscorlib.dll
+      ├─ Code_System.Core.dll
+      ├─ Scenes_*
+      ├─ UI_*
+      └─ 其它资源 Bundle
+```
+
+Player 使用 YooAsset `OfflinePlayMode` 从 `StreamingAssets/yoo/GamePackage` 读取本地包。替换 GamePackage 后，旧 Player 下次启动会读取新的 Manifest、HotUpdate DLL、AOTMetadata 和资源 Bundle；不需要重新构建 EXE 或 IL2CPP AOT 程序集。
+
+## 热更新操作流程
+
+### 更新 HotUpdate 代码
+
+1. 只修改 `Assets/HotUpdate/` 下的业务代码。
+2. 执行 `HybridCLR/Generate/All`。
+3. 用新的 `HotUpdate.dll` 覆盖 `Assets/HotUpdateAssets/HotUpdate.dll.bytes`。
+4. 如果 AOTGenericReferences 或补充元数据发生变化，同时更新 `AOTMetadata`。
+5. 使用 YooAsset 重新构建 `GamePackage`。
+6. 不重新构建旧 Player，将新 GamePackage 复制到旧 Player 的：
+
+   ```text
+   <PlayerName>_Data/StreamingAssets/yoo/GamePackage
+   ```
+
+7. 启动旧 Player，确认新行为生效。
+
+### 更新 UI 或其它资源
+
+1. 修改 `Assets/GameRes/` 下的 Prefab、材质、Sprite、动画或数据资源。
+2. 重新构建 `GamePackage`。
+3. 不重新构建 Player，只替换 Player 目录中的本地 GamePackage。
+4. 启动旧 Player，确认新的 UI 或资源生效。
+
+## 热更新边界
+
+可以热更新：
+
+- `Assets/HotUpdate/` 中的 C# 业务逻辑。
+- GamePackage 中的 UI、Prefab、材质、Sprite、动画、ScriptableObject 和场景资源。
+- 已经由当前 AOT 基线支持的泛型和 API 调用。
+
+仍然需要重新构建 Player：
+
+- `Assets/AOT/`、`GameAOT.asmdef` 或 `Boot` 发生变化。
+- Unity 项目设置、Build Settings、Scripting Backend 或原生插件发生变化。
+- 新增需要 AOT 原生实现、但当前 Player 没有包含的类型或泛型实例。
+- Windows Player 本身需要升级，而不只是更新 GamePackage。
+
 ## 当前数值基线
 
 ### 玩家与升级
@@ -155,13 +214,3 @@ UI_DamagePopup
 | 伤害倍率 | 1.00 | 1.30 | 1.65 | 2.05 | 2.50 |
 | 攻击频率倍率 | 1.00 | 1.12 | 1.25 | 1.40 | 1.60 |
 | 综合 DPS 倍率 | 1.00 | 1.46 | 2.06 | 2.87 | 4.00 |
-
-## 本地构建提示
-
-1. 使用 Unity `2022.3.62f3` 打开项目。
-2. 等待脚本编译和资源导入完成。
-3. HybridCLR 代码变更后执行 `HybridCLR/Generate/All`。
-4. 编译 HotUpdate DLL，并更新 `Assets/HotUpdateAssets/HotUpdate.dll.bytes`。
-5. 更新 AOT 补充元数据，目标平台为 `StandaloneWindows64`。
-6. 使用 YooAsset 构建 `GamePackage`，确认版本 Manifest 和 Bundle 已复制到 `Assets/StreamingAssets/yoo/GamePackage`。
-7. 构建 Windows IL2CPP Player，从 `BootScene` 验证启动和场景切换。
