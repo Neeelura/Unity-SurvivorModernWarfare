@@ -18,6 +18,9 @@
 | AI | NavMesh / NavMeshAgent |
 | 数据 | ScriptableObject |
 
+## 游玩方法
+前往 [Releases](https://github.com/Neeelura/Unity-SurvivorModernWarfare/releases) 下载最新的 `.7z` 文件，解压后双击 .exe 文件即可游玩。
+
 ## 启动流程
 
 入口为 `BootScene`，BeginScene 和 GameScene 由 YooAsset 以资源场景方式加载：
